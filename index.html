@@ -445,6 +445,35 @@ canvas.waveBig{width:100%;height:44px;display:block;background:#160a24;border:1p
             <div><label for="capHlMode">O que destaca</label><select id="capHlMode"><option value="palavra" selected>Palavra por palavra</option><option value="frase">Frase inteira</option></select></div>
             <div><label for="capHlColor">Cor do destaque</label><input id="capHlColor" type="color" value="#ffc233"></div>
           </div>
+          <h3 style="margin:16px 0 4px">🤖 Legenda automática (Kaggle + Whisper)</h3>
+          <p class="hint" id="kaggleInfo">Nenhum token cadastrado ainda.</p>
+          <p class="hint">Cadastre <b>uma vez</b>: em kaggle.com → Settings → API → Create New Token, copie e cole aqui. O token fica guardado <b>só neste aparelho</b> (armazenamento local do navegador), nunca no código nem no projeto, e abrir o editor depois não pede conta nem senha.</p>
+          <label for="kaggleUserInput">Seu usuário do Kaggle (opcional)</label>
+          <input id="kaggleUserInput" type="text" autocomplete="off" placeholder="ex.: ivanmoreira">
+          <label for="kaggleTokenInput">Token do Kaggle</label>
+          <input id="kaggleTokenInput" type="password" autocomplete="off" placeholder="Cole o token uma vez">
+          <div class="row" style="margin-top:10px">
+            <button id="kaggleSaveBtn" class="primary">💾 Salvar cadastro</button>
+            <button id="kaggleTestBtn" class="ghost">Testar conexão</button>
+            <button id="kaggleRemoveBtn" class="ghost">Remover token</button>
+          </div>
+          <p class="hint">O trabalho pesado roda no seu Kaggle (Whisper em pt-BR). Limite honesto: a API do Kaggle não deixa o navegador disparar tudo sozinho, então o Fênix prepara o pacote pronto e você dá um toque lá para rodar. O arquivo fica temporariamente nos servidores do Kaggle — não envie material sensível.</p>
+          <div class="row">
+            <label class="fileBtn gold" for="kaggleAudioInput">🎙 Escolher áudio/vídeo</label>
+            <button id="kagglePrepareBtn" class="primary">⬇ Preparar pacote p/ Kaggle</button>
+          </div>
+          <input id="kaggleAudioInput" type="file" accept="audio/*,video/*">
+          <div id="kaggleProgress" class="hidden" style="margin-top:10px">
+            <div style="height:10px;background:#0006;border-radius:6px;overflow:hidden"><div id="kaggleBar" style="height:100%;width:0;background:var(--gold)"></div></div>
+            <p class="hint" id="kaggleStage"></p>
+            <button id="kaggleCancelBtn" class="ghost">Cancelar</button>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <label class="fileBtn gold" for="kaggleResultInput">⬆ Importar resultado do Kaggle (.srt/.vtt)</label>
+          </div>
+          <input id="kaggleResultInput" type="file" accept=".srt,.vtt,text/plain,text/vtt">
+          <p class="hint" id="kaggleStatus"></p>
+          <div id="kaggleCard" class="hidden"></div>
           <div class="row" style="margin-top:12px"><button id="srtExport" class="primary">⬇ Exportar .srt</button><button id="vttExport" class="gold">⬇ Exportar .vtt</button></div>
         </section>
 
@@ -562,5 +591,6 @@ canvas.waveBig{width:100%;height:44px;display:block;background:#160a24;border:1p
 <script src="app.js?v=21"></script>
 <script src="extras.js?v=21"></script>
 <script src="tracks.js?v=21"></script>
+<script src="kaggle-legenda.js?v=23"></script>
 </body>
 </html>
