@@ -3,14 +3,14 @@
    e recebe vídeo compartilhado da galeria (Android/Chrome, PWA instalado).
    Só arquivos do próprio editor entram no cache do app; vídeo compartilhado
    fica num cache temporário separado e é apagado depois de importar. */
-const CACHE = 'fenix-editor-v19-stageaction-galeria';
+const CACHE = 'fenix-editor-v20-cache-resiliente';
 const SHARE_CACHE = 'fenix-editor-share-v1';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './app.js?v=19',
-  './extras.js?v=19',
+  './app.js?v=20',
+  './extras.js?v=20',
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',
@@ -27,7 +27,15 @@ const ASSETS = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE)
-      .then(cache => cache.addAll(ASSETS))
+      // Arquivo a arquivo: se um ícone/notebook faltar (404) ou falhar,
+      // os demais entram no cache e a instalação NÃO é cancelada.
+      // cache.addAll() rejeitaria tudo por causa de um único arquivo.
+      .then(cache => Promise.allSettled(ASSETS.map(url =>
+        fetch(url).then(res => {
+          if (!res.ok) throw new Error(url + ' HTTP ' + res.status);
+          return cache.put(url, res);
+        })
+      )))
       .then(() => self.skipWaiting())
   );
 });

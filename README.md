@@ -24,3 +24,7 @@ A pasta `kaggle/` traz notebooks e scripts para transcrição (Whisper → SRT),
 A exportação web acontece em tempo real e depende do navegador; Chrome/Android e computador funcionam melhor. Rascunhos guardam ajustes, não os vídeos pesados: ao trocar de aparelho, reconecte os arquivos pelo nome.
 
 > Snapshot inicial em texto/código. Ícones PNG, capturas, vídeos de teste e mídia pessoal não foram incluídos neste envio.
+
+## Ícones e cache offline
+
+Os ícones PNG (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`) existem e respondem HTTP 200 na versão publicada na Vercel, mas a integração de envio usada para este repositório só aceita arquivos de texto UTF-8, então eles não entraram aqui. Desde a v20 o `sw.js` guarda o cache arquivo a arquivo (`Promise.allSettled`): se um ícone ou notebook faltar, a instalação do Service Worker não é cancelada e o restante continua offline.
