@@ -411,7 +411,8 @@ function exportFormatText(){const f=pickExportFormat();
     :'Este navegador não confirmou nenhum formato de gravação de vídeo.'}
 function updateExportFormatHint(){const el=$('exportFormat');if(el)el.textContent=exportFormatText()}
 async function doExport(){
-  if(!proj.clips.length||playing)return;
+  if(!proj.clips.length){$('status').textContent='Importe um vídeo ou foto antes de exportar.';return}
+  if(playing){$('status').textContent='Pare a prévia antes de exportar.';return}
   if(!stage.captureStream||!window.MediaRecorder){
     $('status').textContent='Este navegador não grava vídeo (comum no Safari antigo). Tente no Chrome do Android ou no computador.';return}
   exporting=true;cancelExport=false;lastExportBlob=null;updateTextDrag();setPanel('exportar');showExportProgress(sequenceDur());

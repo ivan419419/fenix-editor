@@ -78,7 +78,10 @@ function setPanel(name){activePanel=name;
   document.querySelectorAll('[data-panel-btn]').forEach(b=>b.classList.toggle('on',b.dataset.panelBtn===name));
   document.querySelectorAll('[data-panel]').forEach(el=>el.classList.toggle('panelOff',!el.dataset.panel.split(' ').includes(name)));}
 document.querySelectorAll('[data-panel-btn]').forEach(b=>b.onclick=()=>{setPanel(b.dataset.panelBtn);
-  const el=document.querySelector(`[data-panel~="${b.dataset.panelBtn}"]`);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})});
+  /* Exportar vai direto ao cartão de exportação: o primeiro cartão do painel
+     é Abertura/CTA, e parar nele escondia o botão de exportar (relato do Ivan). */
+  const el=b.dataset.panelBtn==='exportar'?$('exportCard'):document.querySelector(`[data-panel~="${b.dataset.panelBtn}"]`);
+  if(el)el.scrollIntoView({behavior:'smooth',block:'start'})});
 function snapshot(){if(!proj)return;undoStack.push(JSON.stringify(proj));if(undoStack.length>30)undoStack.shift();redoStack=[];syncUndoBtns()}
 function syncUndoBtns(){$('undoBtn').disabled=!undoStack.length;const r=$('redoBtn');if(r)r.disabled=!redoStack.length}
 function restoreSnap(s){proj=JSON.parse(s);ensureCaptions();ensurePreset();ensureCards();if(typeof ensureTracks==='function')ensureTracks();
