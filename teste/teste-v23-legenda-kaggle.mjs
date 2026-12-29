@@ -33,6 +33,56 @@ await page.waitForFunction(()=>window.FenixKaggle,{timeout:15000});
 const reopen=await page.evaluate(()=>document.getElementById('kaggleInfo').textContent);
 console.log('REABERTURA',reopen);
 if(!reopen.includes('cadastrado'))throw new Error('Reabertura pediu cadastro de novo');
+
+// botão Testar conexão: feedback imediato e todos os desfechos (fetch mockado)
+await page.evaluate(()=>{window.__fenix.newProject('Prova legenda','9:16','720')});
+await page.tap('[data-panel-btn="legenda"]');
+await page.waitForTimeout(400);
+await page.evaluate(()=>{
+  window.__origFetch=window.fetch;
+  window.__fetchMode='ok-lento';
+  window.fetch=(url,opts)=>{
+    if(!String(url).includes('kaggle.com/api'))return window.__origFetch(url,opts);
+    const mode=window.__fetchMode;
+    if(mode==='cors')return Promise.reject(new TypeError('Failed to fetch'));
+    const delay=mode==='ok-lento'?600:(mode==='pendurado'?3000:50);
+    return new Promise((resolve,reject)=>{
+      const t=setTimeout(()=>resolve({ok:mode!=='recusado',status:mode==='recusado'?401:200}),delay);
+      if(opts&&opts.signal)opts.signal.addEventListener('abort',()=>{clearTimeout(t);
+        const e=new Error('aborted');e.name='AbortError';reject(e)});
+    });
+  };
+});
+await page.tap('#kaggleTestBtn');
+await page.waitForTimeout(150);
+const durante=await page.evaluate(()=>({btn:document.getElementById('kaggleTestBtn').textContent,
+  disabled:document.getElementById('kaggleTestBtn').disabled,
+  status:document.getElementById('kaggleTestStatus').textContent}));
+console.log('TESTANDO',JSON.stringify(durante));
+if(!durante.disabled||!durante.btn.includes('Testando')||!durante.status.includes('Testando'))
+  throw new Error('Sem feedback imediato ao testar');
+await page.waitForFunction(()=>document.getElementById('kaggleTestStatus').textContent.includes('funcionando'),{timeout:5000});
+const depoisOk=await page.evaluate(()=>({btn:document.getElementById('kaggleTestBtn').textContent,
+  disabled:document.getElementById('kaggleTestBtn').disabled}));
+if(depoisOk.disabled||!depoisOk.btn.includes('Testar'))throw new Error('Botão não voltou ao normal');
+for(const [mode,esperado] of [['recusado','recusou o token'],['cors','NÃO quer dizer token inválido']]){
+  await page.evaluate(m=>{window.__fetchMode=m},mode);
+  await page.tap('#kaggleTestBtn');
+  await page.waitForFunction(e=>document.getElementById('kaggleTestStatus').textContent.includes(e),esperado,{timeout:5000});
+  console.log('TESTE_'+mode.toUpperCase(),'ok');
+}
+await page.evaluate(()=>{window.__fetchMode='pendurado'});
+const timeoutRes=await page.evaluate(()=>window.FenixKaggle.kaggleTestConnection(300));
+const timeoutStatus=await page.evaluate(()=>document.getElementById('kaggleTestStatus').textContent);
+console.log('TESTE_TIMEOUT',timeoutRes,timeoutStatus);
+if(timeoutRes!=='timeout'||!timeoutStatus.includes('não respondeu'))throw new Error('Timeout sem feedback claro');
+await page.evaluate(()=>{window.fetch=window.__origFetch});
+// desktop: seção visível em tela grande
+await page.setViewportSize({width:1280,height:900});
+await page.evaluate(()=>document.getElementById('kaggleTestBtn').scrollIntoView({block:'center'}));
+await page.waitForTimeout(300);
+await page.screenshot({path:'/tmp/fenix-kaggle-desktop.png'});
+await page.setViewportSize({width:390,height:844});
 // fluxo até a faixa: resposta do Kaggle MOCKADA (SRT de prova), importação real
 const srt='1\n00:00:00,000 --> 00:00:02,000\nPato Donald só queria um melzinho\n\n2\n00:00:02,200 --> 00:00:04,500\nVocê lembra desse desenho?\n';
 const imported=await page.evaluate(t=>{window.__fenix.newProject('Prova legenda','9:16','720');

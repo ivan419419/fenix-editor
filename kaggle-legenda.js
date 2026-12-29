@@ -13,7 +13,7 @@ const KAGGLE_USER_KEY='fenixKaggleUser';
 let kaggleAudioFile=null,kaggleCancel=false;
 function kaggleToken(){try{return localStorage.getItem(KAGGLE_TOKEN_KEY)||''}catch(e){return ''}}
 function kaggleUser(){try{return localStorage.getItem(KAGGLE_USER_KEY)||''}catch(e){return ''}}
-function kaggleSetStatus(t){const el=$('kaggleStatus');if(el)el.textContent=t}
+function kaggleSetStatus(t){for(const id of ['kaggleStatus','kaggleTestStatus']){const el=$(id);if(el)el.textContent=t}}
 function kaggleSyncUI(){
   const has=!!kaggleToken();
   const info=$('kaggleInfo');
@@ -38,23 +38,41 @@ function kaggleRemoveToken(){
   try{localStorage.removeItem(KAGGLE_TOKEN_KEY);localStorage.removeItem(KAGGLE_USER_KEY)}catch(e){}
   kaggleSyncUI();kaggleSetStatus('Token removido deste aparelho.');
 }
-async function kaggleTestConnection(){
-  const tok=kaggleToken();
-  if(!tok){kaggleSetStatus('Cadastre o token primeiro.');return}
-  kaggleSetStatus('Testando a conexão com o Kaggle…');
+async function kaggleTestConnection(timeoutMs){
+  const btn=$('kaggleTestBtn');
+  const typed=($('kaggleTokenInput')?.value||'').trim();
+  const tok=typed||kaggleToken();
+  if(!tok){kaggleSetStatus('Cadastre o token primeiro: cole no campo acima e toque em Salvar cadastro.');return 'sem-token'}
+  if(btn&&btn.disabled)return 'ja-testando';
+  const oldText=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent='⏳ Testando…';btn.setAttribute('aria-busy','true')}
+  kaggleSetStatus('⏳ Testando a conexão com o Kaggle…');
+  const ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
+  const limit=(typeof timeoutMs==='number'&&timeoutMs>0)?timeoutMs:8000;
+  const timer=ctrl?setTimeout(()=>ctrl.abort(),limit):null;
   try{
     const res=await fetch('https://www.kaggle.com/api/v1/datasets/list?pageSize=1',{
-      headers:{Authorization:'Bearer '+tok}});
+      headers:{Authorization:'Bearer '+tok},
+      signal:ctrl?ctrl.signal:undefined});
     if(res.status===401||res.status===403){
       kaggleSetStatus('⚠️ O Kaggle recusou o token (vencido ou revogado). Gere um novo em kaggle.com → Settings → API e cole aqui para trocar.');
-      return;
+      return 'recusado';
     }
-    if(res.ok){kaggleSetStatus('✅ Conexão com o Kaggle funcionando.');return}
+    if(res.ok){kaggleSetStatus('✅ Conexão com o Kaggle funcionando.');return 'ok'}
     kaggleSetStatus('O Kaggle respondeu HTTP '+res.status+'. Tente de novo em instantes.');
+    return 'http-'+res.status;
   }catch(e){
+    if(e&&(e.name==='AbortError'||e.name==='TimeoutError')){
+      kaggleSetStatus('⏱️ O Kaggle não respondeu em '+Math.max(1,Math.round(limit/1000))+'s, então parei o teste. Isso não prova token inválido; o cadastro continua guardado. Confira a internet e tente de novo.');
+      return 'timeout';
+    }
     /* CORS: o navegador bloqueia a leitura da resposta da API do Kaggle.
        Isso não prova token inválido; o cadastro continua guardado. */
-    kaggleSetStatus('O navegador bloqueou a leitura da resposta do Kaggle (limite da API deles), então não deu para confirmar daqui. O token continua guardado neste aparelho; a confirmação real é ao rodar o caderno no Kaggle.');
+    kaggleSetStatus('O navegador bloqueou a leitura da resposta do Kaggle (limite CORS da API deles), então não deu para confirmar daqui. Isso NÃO quer dizer token inválido. O cadastro continua guardado neste aparelho; a confirmação real é ao rodar o caderno no Kaggle.');
+    return 'cors';
+  }finally{
+    if(timer)clearTimeout(timer);
+    if(btn){btn.disabled=false;btn.textContent=oldText||'Testar conexão';btn.removeAttribute('aria-busy')}
   }
 }
 function kaggleDownload(blob,name){

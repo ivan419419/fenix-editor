@@ -3,7 +3,7 @@
    e recebe vídeo compartilhado da galeria (Android/Chrome, PWA instalado).
    Só arquivos do próprio editor entram no cache do app; vídeo compartilhado
    fica num cache temporário separado e é apagado depois de importar. */
-const CACHE = 'fenix-editor-v23-kaggle-legenda';
+const CACHE = 'fenix-editor-v24-kaggle-teste';
 const SHARE_CACHE = 'fenix-editor-share-v1';
 const ASSETS = [
   './',
@@ -12,7 +12,7 @@ const ASSETS = [
   './app.js?v=21',
   './extras.js?v=21',
   './tracks.js?v=21',
-  './kaggle-legenda.js?v=23',
+  './kaggle-legenda.js?v=24',
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',
