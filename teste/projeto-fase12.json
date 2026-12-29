@@ -1,0 +1,84 @@
+{
+  "formato": "fenix-editor-projeto",
+  "versao": 1,
+  "exportadoEm": "2026-12-29T09:12:06.348Z",
+  "instrucoes": "Importe no Fênix Editor do celular ou do Mint e reconecte os mesmos vídeos/música pelo nome. Os arquivos pesados não vão dentro deste JSON.",
+  "arquivos": [
+    {
+      "nome": "amostra1.mp4",
+      "tipo": "video",
+      "clipes": 1
+    }
+  ],
+  "projeto": {
+    "id": "p1798535523697",
+    "name": "Meu vídeo",
+    "ratio": "16:9",
+    "quality": "1080",
+    "updated": 1798535525515,
+    "clips": [
+      {
+        "id": "c11798535524013",
+        "name": "amostra1.mp4",
+        "duration": 4,
+        "start": 0,
+        "end": 4,
+        "speed": 1,
+        "volume": 1,
+        "filter": "quente",
+        "transition": "corte"
+      }
+    ],
+    "fontFamily": "verdana",
+    "intro": {
+      "enabled": true,
+      "text": "Fênix Blast apresenta",
+      "duration": 1
+    },
+    "outro": {
+      "enabled": true,
+      "text": "Até o próximo vídeo",
+      "duration": 1
+    },
+    "text": {
+      "value": "Teste Fase 12",
+      "start": 0,
+      "end": 0,
+      "pos": "bottom",
+      "x": 0.5,
+      "y": 0.86,
+      "size": 54,
+      "color": "#ffffff",
+      "bg": "#000000",
+      "bgOn": true
+    },
+    "music": {
+      "name": "",
+      "volume": 0.2,
+      "fadeIn": 1,
+      "fadeOut": 1.5
+    },
+    "captions": [
+      {
+        "id": "cap1798535524966",
+        "start": 0,
+        "end": 2,
+        "text": "Legenda portátil"
+      }
+    ],
+    "captionStyle": {
+      "size": 52,
+      "color": "#ffee00",
+      "bg": "#123456",
+      "bgOn": true,
+      "pos": "top"
+    },
+    "preset": "",
+    "clipDefaults": {
+      "filter": "quente",
+      "transition": "corte",
+      "speed": 1,
+      "volume": 1
+    }
+  }
+}

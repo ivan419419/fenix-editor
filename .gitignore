@@ -1,0 +1,29 @@
+# Mídia pessoal e saídas de teste
+teste-video-ivan/
+capturas/
+*.mp4
+*.mov
+*.webm
+*.mkv
+*.avi
+*.mp3
+*.wav
+*.m4a
+*.ogg
+teste/exportado*
+teste/capa-*.png
+
+# Dependências e caches
+node_modules/
+.vercel/
+*.log
+
+# Segredos e chaves
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.keystore
+credentials*
+*secret*

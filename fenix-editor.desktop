@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Fênix Editor
+Comment=Editor de vídeo pessoal do Ivan (celular + Linux Mint), 100% local
+Exec=xdg-open https://fenix-editor-sable.vercel.app
+Icon=video-x-generic
+Terminal=false
+Categories=AudioVideo;Video;
+Keywords=video;editor;fenix;sofia;desenhora;
+StartupNotify=true

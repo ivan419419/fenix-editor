@@ -1,0 +1,10 @@
+{
+  "formato": "fenix-cortes",
+  "versao": 1,
+  "video": "cenas-amostra.mp4",
+  "duracao": 6,
+  "cortes": [
+    2,
+    4
+  ]
+}

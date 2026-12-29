@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1c0f2b">
+<meta name="description" content="Fênix Editor: editor de vídeo pessoal do Ivan, 100% local no celular e no Linux Mint, sem conta e sem marca d'água.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fênix Editor">
+<script>
+/* Registro precoce do callback da galeria: os botões existem antes de
+   app.js/extras.js carregarem. Se a seleção voltar antes do handler real,
+   os arquivos entram numa fila (nunca são descartados em silêncio) e o
+   app.js processa a fila assim que registra o handler de verdade. */
+window.__fenixImportQueue=[];
+window.__fenixImportReady=false;
+window.__fenixImportChange=function(input){
+  var files=input&&input.files?Array.from(input.files):[];
+  if(window.__fenixImportReady&&window.__fenixImportReal)return window.__fenixImportReal(input);
+  window.__fenixImportQueue.push({input:input,files:files});
+  var el=document.getElementById('importFeedback')||document.getElementById('status');
+  if(el)el.textContent=files.length?('⏳ Recebi '+files.length+' arquivo(s) da galeria. Terminando de carregar o editor para importar…'):'⚠️ Nenhum arquivo chegou ao editor. Toque em Importar e escolha de novo.';
+};
+</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Fênix Editor</title>
+<style>
+:root{--bg:#120b18;--card:#21142e;--card2:#2b1a3d;--txt:#fff7ea;--mut:#cdb9dd;--org:#ff7a1a;--gold:#ffc233;--red:#ff3d5a;--ok:#35d07f;--line:#4a2d63}
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#5a1d5e 0,#24102f 45%,var(--bg) 100%);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+html,body{overflow-x:hidden}main>*{min-width:0}.card{min-width:0}.edGrid>*{min-width:0}main{max-width:1040px;margin:0 auto;padding:14px 12px 44px;display:grid;gap:14px}
+h1{margin:0;font-size:38px;text-align:center}h1 .f{color:var(--gold)}h1 .e{color:var(--org)}
+.sub{color:var(--mut);text-align:center;margin:6px auto 0;max-width:640px;line-height:1.4}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 14px 34px #0008}
+.card h2{margin:0 0 10px;font-size:20px}.hint{color:var(--mut);font-size:14px;line-height:1.45}
+button,.fileBtn{appearance:none;border:0;border-radius:15px;padding:14px 15px;font-size:16px;font-weight:800;cursor:pointer;text-align:center;display:block}
+.primary{background:linear-gradient(90deg,var(--org),var(--red));color:#fff;width:100%}
+.gold{background:linear-gradient(90deg,var(--gold),var(--org));color:#2a1400;width:100%}
+.ghost{background:#ffffff14;color:var(--txt);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}label.fileBtn{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.importAlways{margin-top:12px;font-size:18px;padding:17px 12px;box-shadow:0 10px 24px #0007}.importFeedback{min-height:22px;margin:8px 2px 0;color:var(--gold);font-weight:800;line-height:1.4}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+@media(max-width:560px){.grid3{grid-template-columns:1fr 1fr}}
+.proj{border:1px solid var(--line);background:#ffffff0d;border-radius:16px;padding:13px;margin-top:10px}
+.proj b{font-size:17px}.proj .meta{color:var(--mut);font-size:13px;margin:3px 0 10px}
+.tpl{border:1px solid var(--line);background:#ffffff0d;border-radius:16px;padding:14px;text-align:left;color:var(--txt);width:100%}
+.tpl b{display:block;font-size:17px}.tpl span{color:var(--mut);font-size:13px;font-weight:600}
+.topbar{display:flex;gap:8px;align-items:center}.topbar input{flex:1;min-width:0}
+.iconBtn{padding:11px 13px;border-radius:13px;font-size:16px;background:#ffffff16;color:var(--txt);border:1px solid var(--line);flex:0 0 auto}
+canvas#stage{width:min(100%,420px);display:block;margin:0 auto;background:#000;border-radius:18px;border:2px solid #6b3b8f}
+video#player,audio#music{display:none}
+@media(min-width:900px){.edGrid{display:grid;grid-template-columns:440px 1fr;gap:14px;align-items:start}.previewCard{position:sticky;top:12px}}
+label{font-size:14px;color:var(--mut);display:block;margin:10px 0 5px}
+input[type=range]{width:100%;accent-color:var(--org);height:32px}
+input[type=number],input[type=text],select{width:100%;padding:12px;border-radius:13px;border:1px solid var(--line);background:#120b18;color:var(--txt);font-size:16px}
+input[type=color]{width:100%;height:46px;border:1px solid var(--line);border-radius:13px;background:#120b18;padding:4px}
+progress{width:100%;height:22px;accent-color:var(--org)}
+.exportProgress{margin-top:14px;background:#00000055;border:2px solid var(--gold);border-radius:18px;padding:16px;text-align:center}
+.exportPct{font-size:68px;line-height:1;font-weight:900;color:var(--gold);letter-spacing:-1px}
+.exportBarWrap{height:28px;background:#ffffff1c;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:14px 0 10px}
+#exportBar{height:100%;width:0%;background:linear-gradient(90deg,var(--gold),var(--org),var(--red));border-radius:999px;transition:width .25s linear}
+#exportStage{font-size:18px;font-weight:900;color:var(--txt);margin:4px 0}
+#exportTimes{font-size:15px;font-weight:700;color:var(--mut);margin:2px 0 0}
+.status{min-height:24px;color:var(--gold);font-weight:700;line-height:1.4}
+.download{display:none;margin-top:12px;background:var(--ok);color:#062b18;text-decoration:none;border-radius:16px;padding:16px;font-weight:900;text-align:center;font-size:18px}
+.toolbar{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.toolbar button{padding:12px 4px;font-size:14px;background:#ffffff12;color:var(--txt);border:1px solid var(--line);border-radius:13px}
+.toolbar button.on{background:linear-gradient(90deg,var(--gold),var(--org));color:#2a1400}
+.tl{overflow-x:auto;padding-bottom:4px}.track{display:flex;align-items:center;gap:8px;margin-top:8px;min-width:0}
+.trackName{flex:0 0 58px;font-size:12px;font-weight:900;color:var(--mut);text-align:right}
+.lane{flex:1;min-width:0;display:flex;gap:3px;background:#00000055;border:1px solid var(--line);border-radius:12px;padding:5px;min-height:52px;position:relative}
+.blk{border-radius:9px;padding:7px 6px;font-size:12px;font-weight:800;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;border:2px solid transparent;min-width:34px}
+.blk.vid{background:linear-gradient(90deg,#ff7a1a,#ff3d5a);color:#fff}
+.blk.aud{background:linear-gradient(90deg,#1d9e75,#35d07f);color:#04240f;cursor:default}
+.blk.cap{background:linear-gradient(90deg,#7b2ff7,#00c2ff);color:#fff;position:absolute;top:5px;bottom:5px}
+.capItem{border:1px solid var(--line);background:#ffffff0d;border-radius:13px;padding:10px;margin-top:8px;cursor:pointer}.capItem.sel{border-color:var(--gold)}
+.blk.txtb{background:linear-gradient(90deg,#ffc233,#ff7a1a);color:#2a1400;cursor:default}
+.blk.sel{border-color:#fff;box-shadow:0 0 0 2px var(--gold)}
+.blk.miss{opacity:.45;border-style:dashed;border-color:#fff}
+.clipHead{display:flex;gap:10px;align-items:center}.thumb{width:50px;height:64px;object-fit:cover;border-radius:10px;background:#000;flex:0 0 auto}
+.badge{display:inline-block;background:#ff7a1a22;color:var(--gold);border:1px solid #ff7a1a66;padding:4px 9px;border-radius:999px;font-size:13px;font-weight:800}
+details{background:#ffffff0d;border:1px solid var(--line);border-radius:16px;padding:13px}summary{font-weight:900;cursor:pointer}
+ol,ul{line-height:1.55;color:var(--mut)}b{color:var(--txt)}
+.hidden{display:none!important}
+.stageWrap{position:relative;width:fit-content;margin:0 auto;max-width:100%}
+#stageAction,#stageReconnect{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);width:96%;z-index:10;pointer-events:auto;touch-action:manipulation;white-space:nowrap;box-shadow:0 10px 26px #000c;font-size:16px;padding:16px 6px}
+.stageWrap canvas{pointer-events:none}
+#reconnectCard{margin-top:12px;border:2px solid var(--gold);background:#ffc23314;border-radius:16px;padding:13px}
+#reconnectCard h2{font-size:18px;margin:0 0 6px}
+#textDrag{position:absolute;transform:translate(-50%,-50%);border:2px dashed var(--gold);border-radius:10px;padding:4px 10px;font-weight:900;text-align:center;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none;max-width:92%;line-height:1.15;z-index:3}
+#textDrag::after{content:'✥ arraste';position:absolute;top:-22px;right:-2px;font-size:11px;color:var(--gold);white-space:nowrap}
+.tlInner{position:relative;min-width:100%}
+.ruler{position:relative;height:24px;margin-left:66px;border-bottom:1px solid var(--line);cursor:ew-resize;touch-action:none}
+.ruler .tick{position:absolute;top:0;height:8px;border-left:1px solid #ffffff55}
+.ruler .tick span{position:absolute;top:8px;left:2px;font-size:10px;color:var(--mut);white-space:nowrap}
+#playhead{position:absolute;top:0;bottom:0;width:3px;background:var(--gold);z-index:5;pointer-events:none;box-shadow:0 0 8px #ffc233}
+#playhead::before{content:'';position:absolute;top:0;left:-6px;border:7px solid transparent;border-top:10px solid var(--gold);pointer-events:auto;cursor:ew-resize}
+.blk.vid{position:relative;touch-action:pan-y}
+.blk .handle{position:absolute;top:0;bottom:0;width:16px;cursor:ew-resize;touch-action:none;z-index:2;background:#ffffff33}
+.blk .handle.l{left:0;border-radius:9px 0 0 9px}.blk .handle.r{right:0;border-radius:0 9px 9px 0}
+.blk.dragging{opacity:.55;outline:2px dashed #fff}
+.quickBar{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:10px}
+.quickBar button{padding:11px 2px;font-size:13px;background:#ffffff12;color:var(--txt);border:1px solid var(--line);border-radius:12px}
+.zoomRow{display:flex;gap:8px;align-items:center;margin-top:8px}.zoomRow button{flex:0 0 auto;padding:8px 14px}
+.fileRow{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-top:8px;background:#ffffff0d;font-size:14px}
+.fileRow .st{font-weight:900;white-space:nowrap}.st.ok{color:var(--ok)}.st.no{color:var(--red)}
+#toolBar{display:none}
+@media(max-width:899px){
+  body.editing #toolBar{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:50;background:#1c0f2bf2;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  #toolBar button{background:transparent;color:var(--mut);border:0;border-radius:10px;padding:8px 1px;font-size:12px}
+  #toolBar button.on{background:linear-gradient(90deg,var(--gold),var(--org));color:#2a1400}
+  body.editing main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+  html{scroll-padding-bottom:118px}
+  .previewCard.missing canvas#stage{max-width:165px}
+  .panelOff{display:none!important}
+  canvas#stage{max-width:240px}
+  canvas#stage.wide{max-width:100%}
+}
+.blk{position:relative;overflow:hidden}
+.blk canvas.wave{position:absolute;left:0;right:0;bottom:0;width:100%;height:45%;opacity:.55;pointer-events:none}
+canvas.waveBig{width:100%;height:44px;display:block;background:#160a24;border:1px solid #4a2a6a;border-radius:10px}
+</style>
+</head>
+<body>
+<main>
+  <!-- ===== TELA INICIAL ===== -->
+  <section id="homeScreen">
+    <div style="padding:16px 0 4px">
+      <h1><span class="f">🔥 FÊNIX</span> <span class="e">EDITOR</span></h1>
+      <p class="sub">Seu editor de vídeo, <b>100% local no aparelho</b>: nada é enviado para servidor, sem conta e sem marca d'água.</p>
+    </div>
+    <div class="card">
+      <button id="newBtn" class="primary" style="font-size:19px;padding:18px">＋ Novo projeto</button>
+      <h2 style="margin-top:20px">Modelos prontos</h2>
+      <div class="grid3">
+        <button class="tpl" data-tpl="tiktok"><b>📱 Vertical TikTok</b><span>9:16 · 720p · texto embaixo</span></button>
+        <button class="tpl" data-tpl="youtube"><b>▶️ YouTube</b><span>16:9 · 1080p · título em cima</span></button>
+        <button class="tpl" data-tpl="quadrado"><b>⬛ Quadrado</b><span>1:1 · 720p · feed</span></button>
+      </div>
+      <h2 style="margin-top:20px">👤 Meu padrão</h2>
+      <p class="hint">Suas escolhas ficam salvas <b>neste aparelho</b> e já entram em todo <b>projeto novo</b>. Presets de canal continuam podendo ajustar formato e textos por cima.</p>
+      <div class="grid3">
+        <div><label for="pfRatio">Formato padrão</label><select id="pfRatio"><option value="9:16">9:16 vertical</option><option value="16:9">16:9 YouTube/TV</option><option value="1:1">1:1 quadrado</option><option value="4:5">4:5 Instagram</option></select></div>
+        <div><label for="pfQuality">Resolução padrão</label><select id="pfQuality"><option value="720">720p leve</option><option value="1080">1080p nítido</option></select></div>
+        <div><label for="pfFont">Fonte legível</label><select id="pfFont"><option value="system">Padrão do aparelho</option><option value="verdana">Verdana</option><option value="trebuchet">Trebuchet</option><option value="georgia">Georgia</option><option value="impacto">Impacto (títulos)</option></select></div>
+      </div>
+      <div class="grid3">
+        <div><label for="pfCapPos">Legenda: posição</label><select id="pfCapPos"><option value="bottom">Embaixo</option><option value="top">Em cima</option><option value="center">Meio</option></select></div>
+        <div><label for="pfCapColor">Legenda: cor</label><input id="pfCapColor" type="color" value="#ffffff"></div>
+        <div><label for="pfCapBg">Legenda: fundo</label><input id="pfCapBg" type="color" value="#000000"></div>
+      </div>
+      <div class="grid3">
+        <div><label for="pfCapSize">Legenda: tamanho</label><input id="pfCapSize" type="range" min="24" max="84" step="2" value="44"></div>
+        <div><label for="pfMusicVol">Volume da música</label><input id="pfMusicVol" type="range" min="0" max="1" step="0.05" value="0.35"></div>
+        <div><label for="pfFilter">Filtro padrão</label><select id="pfFilter"><option value="nenhum">Nenhum</option><option value="quente">Quente</option><option value="frio">Frio</option><option value="retro">Retrô</option><option value="pb">Preto e branco</option><option value="neon">Neon</option><option value="fenix">Fênix 🔥</option></select></div>
+      </div>
+      <label><input id="pfCapBgOn" type="checkbox" checked style="width:22px;height:22px;vertical-align:-5px"> Fundo atrás da legenda</label>
+      <h3 style="margin-top:18px">🔇 Silêncios automáticos</h3>
+      <p class="hint">O editor pode analisar o áudio <b>no próprio aparelho</b>, sem gerar nem importar <b>silencios.json</b>. Por segurança, o padrão é mostrar o resumo e pedir sua confirmação antes de cortar.</p>
+      <label><input id="pfSilAuto" type="checkbox" style="width:22px;height:22px;vertical-align:-5px"> Detectar silêncios automaticamente ao importar vídeo</label>
+      <label><input id="pfSilAutoApply" type="checkbox" style="width:22px;height:22px;vertical-align:-5px"> Aplicar sem confirmar (só ligue se quiser corte direto)</label>
+      <div class="grid3">
+        <div><label for="pfSilThreshold">Limiar de silêncio (dB)</label><input id="pfSilThreshold" type="number" min="-60" max="-15" step="1" value="-35"></div>
+        <div><label for="pfSilMinDur">Pausa mínima (s)</label><input id="pfSilMinDur" type="number" min="0.3" max="5" step="0.1" value="0.6"></div>
+        <div><label for="pfSilMargin">Folga em cada ponta (s)</label><input id="pfSilMargin" type="number" min="0" max="1" step="0.05" value="0.1"></div>
+      </div>
+      <div class="grid2">
+        <div><label><input id="pfIntroOn" type="checkbox" style="width:22px;height:22px;vertical-align:-5px"> Abertura nos projetos novos</label><input id="pfIntroText" type="text" maxlength="90" value="Fênix Blast apresenta"></div>
+        <div><label for="pfIntroDur">Tempo da abertura (s)</label><input id="pfIntroDur" type="number" min="0.5" max="8" step="0.5" value="2"></div>
+        <div><label><input id="pfOutroOn" type="checkbox" style="width:22px;height:22px;vertical-align:-5px"> Encerramento nos projetos novos</label><input id="pfOutroText" type="text" maxlength="90" value="Até o próximo vídeo"></div>
+        <div><label for="pfOutroDur">Tempo do encerramento (s)</label><input id="pfOutroDur" type="number" min="0.5" max="8" step="0.5" value="2"></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button id="pfSave" class="gold">💾 Salvar meu padrão</button>
+        <button id="pfReset" class="ghost">Restaurar padrão</button>
+      </div>
+      <p class="hint" id="pfInfo" aria-live="polite"></p>
+
+      <h2 style="margin-top:20px">🧳 Projeto portátil celular ↔ Mint</h2>
+      <p class="hint">Leve os ajustes num arquivo <b>projeto.json</b>: clipes pelo nome, cortes, textos, legendas, música pelo nome, preset, abertura e encerramento. O vídeo pesado não vai dentro; no outro aparelho você reconecta os mesmos arquivos pelo nome.</p>
+      <div class="row">
+        <label class="fileBtn gold" for="portableInputHome">⬆ Importar projeto.json</label>
+        <button id="portableHelpHome" class="ghost">Como levar para o Mint?</button>
+      </div>
+      <input id="portableInputHome" type="file" accept=".json,application/json">
+      <p class="hint" id="portableInfoHome">No editor, em Exportar, use “Baixar projeto.json”. Guarde em <code>~/Videos/FenixEditor/Projetos</code> no Mint.</p>
+
+      <h2 style="margin-top:20px">⭐ Meus presets (Ivan)</h2>
+      <p class="hint">Um toque aplica formato, título, legenda, filtro e transição do canal. Depois tudo continua editável no projeto.</p>
+      <div class="grid3" id="presetGrid"></div>
+
+      <h2 style="margin-top:20px">📲 Instalar no aparelho</h2>
+      <p class="hint" id="installHint">Instale como aplicativo para abrir da tela inicial, em tela cheia e <b>offline</b> (o editor fica guardado no aparelho; seus vídeos continuam só seus).</p>
+      <button id="installBtn" class="gold hidden">📲 Instalar Fênix Editor neste aparelho</button>
+      <details style="margin-top:10px">
+        <summary>Como instalar no celular e no Linux Mint</summary>
+        <ol>
+          <li><b>Celular Android (Chrome):</b> abra este link → toque no botão <b>Instalar</b> acima, ou menu <b>⋮ → Instalar app / Adicionar à tela inicial</b>.</li>
+          <li><b>Linux Mint (Chrome):</b> abra este mesmo link → ícone de <b>instalar</b> na barra de endereço, ou menu <b>⋮ → Salvar e compartilhar → Instalar página como app</b>. Vira um app na área de trabalho, igual no celular.</li>
+          <li>É a <b>mesma conta e o mesmo link</b> nos dois: o que você aprende num, vale no outro. Rascunhos e biblioteca ficam em cada aparelho (o navegador não sincroniza sozinho).</li>
+        </ol>
+      </details>
+
+      <h2 style="margin-top:20px">📚 Minha biblioteca pessoal</h2>
+      <p class="hint">Textos e modelos favoritos salvos <b>neste aparelho</b>, para reutilizar sem digitar de novo.</p>
+      <div class="row">
+        <input id="libText" type="text" placeholder="Ex.: Se inscreva para continuar aprendendo" maxlength="90">
+        <button id="libAddText" class="ghost" style="flex:0 0 auto">＋ Salvar texto</button>
+      </div>
+      <div id="libList"><p class="hint">Nada salvo ainda. Salve um texto acima, ou no editor: “Salvar texto/modelo na biblioteca”.</p></div>
+
+      <details style="margin-top:16px">
+        <summary>🐧 Integração com o Linux Mint + laboratório Kaggle</summary>
+        <ul>
+          <li><b>Pasta sugerida no Mint:</b> <code>~/Videos/FenixEditor</code> — guarde nela os vídeos exportados, os <b>cortes.json</b> e os <b>.srt</b>. Criar uma vez no terminal: <code>mkdir -p ~/Videos/FenixEditor/{Projetos,Importados,Exportados,Musicas,Legendas,Presets,ModelosIA,Backups}</code></li>
+          <li><b>Atalho pronto:</b> <a href="fenix-editor.desktop" download style="color:var(--gold);font-weight:800">baixar fenix-editor.desktop</a> e colocar em <code>~/.local/share/applications/</code> (ou na Área de Trabalho, clicando com o botão direito → Permitir lançamento). <a href="icon-512.png" download style="color:var(--gold);font-weight:800">Baixar o ícone</a> também.</li>
+          <li><b>Sincronizar celular ↔ Mint (opcional, você decide):</b> <b>Syncthing</b> mantém a pasta <code>FenixEditor</code> igual nos dois aparelhos pela sua rede, sem nuvem de terceiros; <b>Tailscale</b> só cria a rede privada entre eles. Nada é configurado sozinho aqui — quando quiser, a gente liga junto, passo a passo.</li>
+          <li><b>Laboratório Kaggle (oficina de IA):</b> baixe os notebooks prontos — <a href="kaggle/01-transcrever-whisper.ipynb" download style="color:var(--gold);font-weight:800">01 legendas automáticas (Whisper → .srt)</a> , <a href="kaggle/02-detector-cenas.ipynb" download style="color:var(--gold);font-weight:800">02 detector de cenas (→ cortes.json)</a> e <a href="kaggle/03-remover-silencios.ipynb" download style="color:var(--gold);font-weight:800">03 remover silêncios (→ silencios.json)</a> — e o <a href="kaggle/README.md" download style="color:var(--gold);font-weight:800">README do laboratório</a>. O Kaggle gera o arquivo; o editor importa. Ele não é servidor do editor.</li>
+        </ul>
+      </details>
+
+      <h2 style="margin-top:20px">Projetos recentes / rascunhos</h2>
+      <p class="hint">Salvamos só os ajustes (cortes, texto, ordem) neste aparelho. Ao reabrir, o editor pede para <b>reselecionar os arquivos de vídeo</b> — por segurança, o navegador não guarda o vídeo pesado.</p>
+      <div id="recentList"><p class="hint">Nenhum projeto salvo ainda.</p></div>
+    </div>
+  </section>
+
+  <!-- ===== NOVO PROJETO ===== -->
+  <section id="newScreen" class="hidden">
+    <div class="card">
+      <h2>Novo projeto</h2>
+      <label for="npName">Nome do projeto</label>
+      <input id="npName" type="text" value="Meu vídeo" maxlength="60">
+      <label for="npRatio">Proporção</label>
+      <select id="npRatio">
+        <option value="9:16" selected>9:16 — TikTok, Reels, Shorts</option>
+        <option value="16:9">16:9 — YouTube e TV</option>
+        <option value="1:1">1:1 — Quadrado (feed)</option>
+        <option value="4:5">4:5 — Instagram retrato</option>
+      </select>
+      <label for="npQuality">Qualidade de exportação</label>
+      <select id="npQuality">
+        <option value="720" selected>720p — mais leve e rápido</option>
+        <option value="1080">1080p — mais nítido, exporta mais devagar</option>
+      </select>
+      <p class="hint" id="npDims"></p>
+      <div class="row" style="margin-top:12px">
+        <button id="npBack" class="ghost">← Voltar</button>
+        <button id="npCreate" class="primary">Criar e importar vídeos</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== EDITOR ===== -->
+  <section id="editorScreen" class="hidden">
+    <div class="card" style="padding:12px">
+      <div class="topbar">
+        <button id="backBtn" class="iconBtn" aria-label="Voltar">←</button>
+        <input id="projName" type="text" maxlength="60" aria-label="Nome do projeto">
+        <button id="undoBtn" class="iconBtn" aria-label="Desfazer" disabled>↩</button>
+        <button id="redoBtn" class="iconBtn" aria-label="Refazer" disabled>↪</button>
+        <button id="exportTopBtn" class="iconBtn" style="background:linear-gradient(90deg,var(--org),var(--red));color:#fff;border:0">Exportar</button>
+      </div>
+      <p class="hint" id="projMeta" style="margin:8px 2px 0"></p>
+    </div>
+
+    <div class="edGrid" style="margin-top:14px;display:grid;gap:14px">
+      <section class="card previewCard">
+        <div class="stageWrap"><canvas id="stage" width="720" height="1280"></canvas><div id="textDrag" class="hidden"></div><label id="stageAction" class="fileBtn primary importAlways hidden" for="fileInput">＋ Importar vídeo da galeria</label><label id="stageReconnect" class="fileBtn gold hidden" for="reconnectInput">🔗 Reconectar vídeos do projeto</label></div>
+        <video id="player" playsinline preload="auto"></video>
+        <audio id="music" preload="auto"></audio>
+        <div style="height:12px"></div>
+        <div class="row" id="playRow">
+          <button id="playBtn" class="gold" disabled>▶ Tocar</button>
+          <button id="pauseBtn" class="ghost" disabled>⏸ Pausar</button>
+          <button id="stopBtn" class="ghost" disabled>■ Parar</button>
+        </div>
+        <label id="importBelowPreview" class="fileBtn primary importAlways" for="fileInput">＋ Importar vídeos e fotos</label>
+        <input id="fileInput" type="file" accept="video/*,image/*" multiple onchange="window.__fenixImportChange&&window.__fenixImportChange(this)">
+        <label id="importGalleryAll" class="fileBtn gold importAlways" for="fileInputAll" style="margin-top:8px">🖼 Escolher da galeria (todos os arquivos)</label>
+        <label id="importCamera" class="fileBtn ghost importAlways" for="fileInputCamera" style="margin-top:8px">📷 Gravar com a câmera</label>
+        <input id="fileInputCamera" type="file" accept="video/*" capture="environment" onchange="window.__fenixImportChange&&window.__fenixImportChange(this)">
+        <input id="fileInputAll" type="file" accept="*/*" multiple onchange="window.__fenixImportChange&&window.__fenixImportChange(this)">
+        <button type="button" id="importVisibleToggle" class="ghost" style="margin-top:8px">Se escolher e não puxar, toque aqui</button>
+        <div id="visiblePicker" class="hidden" style="margin-top:8px;padding:12px;border:2px dashed var(--gold);border-radius:12px">
+          <p class="hint" style="margin:0 0 8px"><b>Seletor direto:</b> toque no botão abaixo e escolha o vídeo da galeria.</p>
+          <label id="importVisibleLabel" class="fileBtn gold" for="fileInputVisible" style="margin-bottom:8px">📂 Escolher arquivos (seletor direto)</label>
+          <input id="fileInputVisible" type="file" accept="*/*" multiple style="position:static;width:100%;height:auto;opacity:1;overflow:visible;pointer-events:auto;font-size:16px;color:#fff" onchange="window.__fenixImportChange&&window.__fenixImportChange(this)">
+        </div>
+        <p class="importFeedback" id="importFeedback" aria-live="polite">Botão laranja: vídeos e fotos. Se a galeria não mostrar ou não importar, use o botão dourado “todos os arquivos” e escolha o mesmo vídeo.</p>
+        <p class="status" id="status">Importe vídeos para começar.</p>
+        <section class="hidden" id="reconnectCard">
+          <h2>🔗 Falta religar os arquivos</h2>
+          <p class="hint" id="reconnectSummary"></p>
+          <label id="reconnectBtn" class="fileBtn gold" for="reconnectInput" style="margin-top:10px;font-size:17px;padding:16px 10px">🔗 Reconectar arquivos do projeto</label>
+          <input id="reconnectInput" type="file" accept="video/*,image/*,audio/*" multiple>
+          <div id="reconnectList"></div>
+          <p class="hint">Selecione os mesmos arquivos (pelo nome) e o editor religa cada um ao seu lugar. Nada sai do aparelho.</p>
+        </section>
+        <progress id="prog" value="0" max="100"></progress>
+        <p class="hint" id="totalInfo"></p>
+      </section>
+
+      <div style="display:grid;gap:14px">
+        <section class="card" id="timelineCard">
+          <h2>Linha do tempo</h2>
+          <label id="importTimelineTop" class="fileBtn primary importAlways" for="fileInput" style="margin:0 0 12px">＋ Importar vídeos</label>
+          <div class="tl" id="timeline"></div>
+          <div class="zoomRow"><button id="tlZoomOut" class="ghost" aria-label="Diminuir zoom da linha do tempo">− Zoom</button>
+            <span class="hint" id="tlZoomLabel">1x</span>
+            <button id="tlZoomIn" class="ghost" aria-label="Aumentar zoom da linha do tempo">＋ Zoom</button>
+            <span class="hint" id="playheadLabel">Cursor: 0s</span></div>
+          <div class="quickBar">
+            <button id="qaSplit">✂ Dividir no cursor</button>
+            <button id="qaDup">⧉ Duplicar</button>
+            <button id="qaDel">✕ Apagar</button>
+            <button id="qaLeft">← Mover</button>
+            <button id="qaRight">Mover →</button>
+          </div>
+          <p class="hint">Toque na régua para mover o cursor dourado. Arraste um bloco para reordenar; arraste as pontas do bloco selecionado para cortar início/fim.</p>
+            <p class="hint" id="missingHint"></p>
+        </section>
+
+        <section class="card" id="presetCard" data-panel="cortar texto">
+          <h2>⭐ Meus presets</h2>
+          <p class="hint">Aplica formato, título, legenda, filtro e transição do canal neste projeto (dá para desfazer ↩). Tudo continua editável depois.</p>
+          <div class="grid3" id="presetGridEditor"></div>
+          <p class="hint" id="presetInfo"></p>
+          <div class="row">
+            <button id="saveTextFav" class="ghost">📚 Salvar texto na biblioteca</button>
+            <button id="saveModelFav" class="ghost">📚 Salvar ajustes como meu modelo</button>
+          </div>
+        </section>
+
+        <section class="card" id="clipCard" data-panel="cortar filtro">
+          <h2 id="clipTitle">Clipe selecionado</h2>
+          <div id="clipTools"><p class="hint">Nenhum clipe ainda.</p><label class="fileBtn primary importAlways" for="fileInput" data-import-video>＋ Importar vídeo agora</label></div>
+        </section>
+
+        <section class="card" id="musicCard" data-panel="audio">
+          <h2>Música e narração</h2>
+          <label class="fileBtn ghost" for="musicInput">🎵 Escolher música do aparelho</label>
+          <input id="musicInput" type="file" accept="audio/*">
+          <div class="row" style="margin-top:10px">
+            <button id="recBtn" class="gold">🎙️ Gravar narração</button>
+            <button id="recStopBtn" class="primary hidden">■ Parar gravação</button>
+          </div>
+          <p class="hint" id="narrationInfo">Grave sua voz pelo microfone do aparelho (ele pede permissão) e ela entra na faixa de áudio, no lugar da música. Limite honesto: precisa do Chrome/Android ou Mint com microfone liberado.</p>
+          <p class="hint" id="musicInfo">Sem música. A música entra na prévia e na exportação quando o navegador permite.</p>
+          <div class="grid3">
+            <div><label for="musVol">Volume da música</label><input id="musVol" type="range" min="0" max="1" step="0.05" value="0.45"></div>
+            <div><label for="musFadeIn">Fade in (s)</label><input id="musFadeIn" type="number" min="0" max="10" step="0.5" value="1"></div>
+            <div><label for="musFadeOut">Fade out (s)</label><input id="musFadeOut" type="number" min="0" max="10" step="0.5" value="1.5"></div>
+          </div>
+        </section>
+
+        <section class="card" id="textCard" data-panel="texto">
+          <h2>Texto sobre o vídeo</h2>
+          <label for="txt">Frase / legenda</label>
+          <input id="txt" type="text" placeholder="Ex.: Você lembra desse desenho?" maxlength="90">
+          <div class="grid2">
+            <div><label for="txtStart">Aparece em (s)</label><input id="txtStart" type="number" min="0" step="0.5" value="0"></div>
+            <div><label for="txtEnd">Some em (s, 0 = até o fim)</label><input id="txtEnd" type="number" min="0" step="0.5" value="0"></div>
+          </div>
+          <div class="grid3">
+            <div><label for="pos">Posição</label><select id="pos"><option value="bottom" selected>Embaixo</option><option value="top">Em cima</option><option value="center">Meio</option><option value="livre">Livre (arrastar na prévia)</option></select></div>
+            <div><label for="txtColor">Cor do texto</label><input id="txtColor" type="color" value="#ffffff"></div>
+            <div><label for="bgColor">Fundo</label><input id="bgColor" type="color" value="#000000"></div>
+          </div>
+          <label for="txtSize">Tamanho do texto: <span id="txtSizeVal">54</span></label>
+          <input id="txtSize" type="range" min="28" max="96" step="2" value="54">
+          <label><input id="bgOn" type="checkbox" checked style="width:22px;height:22px;vertical-align:-5px"> Fundo atrás do texto</label>
+          <label for="txtFont">Fonte do texto e da legenda</label>
+          <select id="txtFont"><option value="system">Padrão do aparelho</option><option value="verdana">Verdana</option><option value="trebuchet">Trebuchet</option><option value="georgia">Georgia</option><option value="impacto">Impacto (títulos)</option></select>
+          <p class="hint">✥ Você também pode <b>arrastar o texto com o dedo</b> direto na prévia; a posição livre vale na exportação.</p>
+        </section>
+
+        <section class="card" id="cardsCard" data-panel="texto exportar">
+          <h2>🔥 Abertura e encerramento</h2>
+          <p class="hint">Cartões opcionais antes e depois dos clipes. Entram na prévia e na exportação e aumentam a duração final. Cada preset sugere seus textos; você liga, desliga e muda o tempo aqui.</p>
+          <div class="grid2">
+            <div><label><input id="introOn" type="checkbox" style="width:22px;height:22px;vertical-align:-5px"> Mostrar abertura</label><input id="introText" type="text" maxlength="90" value="Fênix Blast apresenta"></div>
+            <div><label for="introDur">Tempo da abertura (s)</label><input id="introDur" type="number" min="0.5" max="8" step="0.5" value="2"></div>
+            <div><label><input id="outroOn" type="checkbox" style="width:22px;height:22px;vertical-align:-5px"> Mostrar encerramento</label><input id="outroText" type="text" maxlength="90" value="Até o próximo vídeo"></div>
+            <div><label for="outroDur">Tempo do encerramento (s)</label><input id="outroDur" type="number" min="0.5" max="8" step="0.5" value="2"></div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button id="previewIntro" class="ghost">▶ Ver abertura</button>
+            <button id="previewOutro" class="ghost">▶ Ver encerramento</button>
+          </div>
+          <p class="hint" id="cardsInfo"></p>
+          <h3 style="margin:18px 0 4px">📣 Chamada para ação (CTA)</h3>
+          <p class="hint">Faixa dourada nos <b>últimos segundos</b> dos clipes, por cima do vídeo. Entra na prévia e na exportação.</p>
+          <label><input id="ctaOn" type="checkbox" style="width:22px;height:22px;vertical-align:-5px"> Mostrar chamada no fim</label>
+          <label for="ctaText">Texto da chamada</label>
+          <input id="ctaText" type="text" maxlength="70" value="Se inscreva para continuar aprendendo">
+          <div class="grid2">
+            <div><label for="ctaDur">Nos últimos (s)</label><input id="ctaDur" type="number" min="1" max="15" step="0.5" value="3"></div>
+            <div><label>&nbsp;</label><button id="ctaPresetInscricao" class="gold">⭐ Preset inscrição</button></div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button id="ctaPresetSeguir" class="ghost">Preset seguir</button>
+            <button id="ctaPresetComentar" class="ghost">Preset comentar</button>
+            <button id="previewCta" class="ghost">▶ Ver chamada</button>
+          </div>
+          <p class="hint" id="ctaInfo"></p>
+        </section>
+
+        <section class="card" id="captionCard" data-panel="legenda">
+          <h2>Legendas</h2>
+          <p class="hint">Importe um arquivo <b>.srt</b> ou <b>.vtt</b> (gerado no laboratório Kaggle com Whisper, por exemplo) ou crie legendas na mão. Elas aparecem na prévia e são queimadas no vídeo exportado, no tempo certo.</p>
+          <div class="row">
+            <label class="fileBtn gold" for="srtInput">⬆ Importar .srt/.vtt</label>
+            <button id="capAdd" class="ghost">＋ Nova legenda</button>
+          </div>
+          <input id="srtInput" type="file" accept=".srt,.vtt,text/plain,text/vtt">
+          <p class="hint" id="capInfo">Nenhuma legenda ainda.</p>
+          <div id="capList"></div>
+          <div id="capEditor" class="hidden">
+            <label for="capText">Texto da legenda selecionada</label>
+            <input id="capText" type="text" maxlength="140" placeholder="Texto que aparece na tela">
+            <div class="grid2">
+              <div><label for="capStart">Início (s)</label><input id="capStart" type="number" min="0" step="0.1"></div>
+              <div><label for="capEnd">Fim (s)</label><input id="capEnd" type="number" min="0" step="0.1"></div>
+            </div>
+            <button id="capDel" class="ghost" style="margin-top:10px;width:100%">✕ Apagar legenda selecionada</button>
+          </div>
+          <div class="grid3">
+            <div><label for="capPos">Posição</label><select id="capPos"><option value="bottom" selected>Embaixo</option><option value="top">Em cima</option><option value="center">Meio</option></select></div>
+            <div><label for="capColor">Cor da legenda</label><input id="capColor" type="color" value="#ffffff"></div>
+            <div><label for="capBg">Fundo</label><input id="capBg" type="color" value="#000000"></div>
+          </div>
+          <label for="capSize">Tamanho da legenda: <span id="capSizeVal">44</span></label>
+          <input id="capSize" type="range" min="24" max="84" step="2" value="44">
+          <label><input id="capBgOn" type="checkbox" checked style="width:22px;height:22px;vertical-align:-5px"> Fundo atrás da legenda</label>
+          <h3 style="margin:16px 0 4px">✨ Destaque da legenda</h3>
+          <p class="hint">Estilo aula/Shorts: a <b>palavra falada</b> (ou a frase inteira) acende em outra cor enquanto a legenda está na tela. Vale na prévia e na exportação.</p>
+          <label><input id="capHlOn" type="checkbox" style="width:22px;height:22px;vertical-align:-5px"> Destacar na legenda</label>
+          <div class="grid2">
+            <div><label for="capHlMode">O que destaca</label><select id="capHlMode"><option value="palavra" selected>Palavra por palavra</option><option value="frase">Frase inteira</option></select></div>
+            <div><label for="capHlColor">Cor do destaque</label><input id="capHlColor" type="color" value="#ffc233"></div>
+          </div>
+          <div class="row" style="margin-top:12px"><button id="srtExport" class="primary">⬇ Exportar .srt</button><button id="vttExport" class="gold">⬇ Exportar .vtt</button></div>
+        </section>
+
+        <section class="card" id="cutsCard" data-panel="cortar">
+          <h2>Cortes de cena (IA)</h2>
+          <p class="hint">Importe um arquivo <b>cortes.json</b> com os tempos de mudança de cena (gerado no laboratório Kaggle pelo detector pronto, sem treinar nada) e o clipe selecionado é dividido automaticamente nesses tempos. Formato simples: <code>{"cortes":[2.5, 5.0, 8.2]}</code> — tempos em segundos do vídeo original. Também aceita lista pura <code>[2.5,5.0]</code> e cenas <code>{"cenas":[{"inicio":0,"fim":2.5}]}</code>.</p>
+          <div class="row">
+            <label class="fileBtn gold" for="cutsInput">⬆ Importar cortes.json</label>
+            <button id="cutsExport" class="ghost">⬇ Exportar cortes.json</button>
+          </div>
+          <input id="cutsInput" type="file" accept=".json,application/json">
+          <p class="hint" id="cutsInfo">Selecione um clipe na linha do tempo e importe os cortes dele. Você confirma antes de aplicar; dá para desfazer (↩).</p>
+        </section>
+
+        <section class="card" id="silenceCard" data-panel="cortar audio">
+          <h2>🔇 Remover silêncios</h2>
+          <p class="hint">Toque no botão e o editor analisa o volume do clipe <b>aqui no aparelho</b>, sem gerar arquivo. Você vê o resumo e confirma antes de cortar. Se preferir, o <b>silencios.json</b> do Mint/Kaggle continua aceito abaixo.</p>
+          <div class="grid3">
+            <div><label for="silThreshold">Limiar de silêncio (dB)</label><input id="silThreshold" type="number" min="-60" max="-15" step="1" value="-35"></div>
+            <div><label for="silMinDur">Pausa mínima (s)</label><input id="silMinDur" type="number" min="0.3" max="5" step="0.1" value="0.6"></div>
+            <div><label for="silMargin">Folga em cada ponta (s)</label><input id="silMargin" type="number" min="0" max="1" step="0.05" value="0.1"></div>
+          </div>
+          <p class="hint">Limiar <b>-35 dB</b> é um bom começo. Use <b>-30</b> para pegar pausas suaves ou <b>-45</b> para cortar só silêncio bem fundo.</p>
+          <button id="silAutoBtn" class="primary" style="margin-top:12px">✨ Detectar silêncios automaticamente</button>
+          <div id="silProgress" class="hidden" role="status" aria-live="polite" style="margin-top:12px">
+            <div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline"><b id="silProgressStage">Analisando o áudio…</b><b id="silProgressPct" style="font-size:28px;color:var(--gold)">0%</b></div>
+            <progress id="silProgressBar" value="0" max="100"></progress>
+          </div>
+          <label><input id="silAutoOnImport" type="checkbox" style="width:22px;height:22px;vertical-align:-5px"> Detectar automaticamente ao importar vídeo</label>
+          <label><input id="silAutoApply" type="checkbox" style="width:22px;height:22px;vertical-align:-5px"> Aplicar sem confirmar (padrão seguro: desligado)</label>
+          <p class="hint">Essas duas opções e os ajustes acima ficam salvos em <b>Meu padrão</b> neste aparelho.</p>
+          <label class="fileBtn gold" for="silInput" style="margin-top:12px">⬆ Importar silencios.json (alternativa)</label>
+          <input id="silInput" type="file" accept=".json,application/json">
+          <p class="hint" id="silInfo">Selecione um clipe e toque em detectar. Você confirma o resumo antes; dá para desfazer (↩). Atenção: legendas já importadas não se reajustam sozinhas depois do corte.</p>
+          <details style="margin-top:10px">
+            <summary>Como gerar o silencios.json (Mint ou Kaggle)</summary>
+            <ul>
+              <li><b>No Mint:</b> baixe o <a href="kaggle/detectar_silencios.py" download style="color:var(--gold);font-weight:800">detectar_silencios.py</a> e rode <code>python3 detectar_silencios.py meu-video.mp4</code> na pasta do vídeo. Gera o <b>silencios.json</b> ao lado.</li>
+              <li><b>No Kaggle:</b> suba o <a href="kaggle/03-remover-silencios.ipynb" download style="color:var(--gold);font-weight:800">notebook 03</a> com a <b>GPU desligada</b> (é CPU), envie o vídeo, rode e baixe o <b>silencios.json</b> da aba Output.</li>
+              <li>Muito corte ou pouco corte se ajusta no limiar: <code>--limiar-db -30</code> pega pausa suave, <code>-40</code> só silêncio fundo.</li>
+            </ul>
+          </details>
+        </section>
+
+        <section class="card" id="exportCard" data-panel="exportar">
+          <h2>Exportar</h2>
+          <p class="hint"><span class="badge" id="expDims"></span> A exportação toca a sequência e grava em tempo real, com áudio e música quando o navegador permite. Mantenha esta aba aberta.</p>
+          <p class="hint" id="exportFormat"></p>
+          <button id="exportBtn" class="primary" disabled>⬇ Exportar vídeo</button>
+          <button id="cancelBtn" class="ghost hidden" style="margin-top:10px;width:100%">✕ Cancelar exportação</button>
+          <div id="exportProgress" class="exportProgress hidden" role="status" aria-live="polite">
+            <div class="exportPct" id="exportPct">0%</div>
+            <div class="exportBarWrap"><div id="exportBar"></div></div>
+            <p id="exportStage">Preparando a exportação…</p>
+            <p id="exportTimes"></p>
+          </div>
+          <a id="download" class="download" href="#" download="fenix-editor.webm">Baixar vídeo pronto</a>
+          <button id="shareBtn" class="gold hidden" style="margin-top:10px">↗ Compartilhar vídeo</button>
+          <p class="hint" id="exportInfo"></p>
+          <h3>🖼 Capa do vídeo (PNG)</h3>
+          <p class="hint">Gera a capa com o <b>quadro que está na prévia agora</b> (mova o cursor até a cena boa) e o título grande embaixo, no formato do projeto. Baixa em PNG para usar de thumbnail/capa.</p>
+          <label for="coverTitle">Título da capa</label>
+          <input id="coverTitle" type="text" maxlength="70" placeholder="Ex.: Você lembra desse desenho?">
+          <button id="coverBtn" class="gold" style="margin-top:12px">🖼 Gerar e baixar capa PNG</button>
+          <a id="coverDownload" class="download" href="#" download="capa-fenix.png">⬇ Baixar capa pronta</a>
+          <p class="hint" id="coverInfo"></p>
+          <h3>🧳 Projeto portátil</h3>
+          <p class="hint">Baixe o <b>projeto.json</b> para continuar no Mint ou no celular. Ele guarda ajustes e nomes dos arquivos, não os vídeos pesados; ao importar, reconecte os mesmos vídeos/música pelo nome.</p>
+          <div class="row">
+            <button id="portableExport" class="gold">⬇ Baixar projeto.json</button>
+            <label class="fileBtn ghost" for="portableInputEditor">⬆ Importar projeto.json</label>
+          </div>
+          <input id="portableInputEditor" type="file" accept=".json,application/json">
+          <p class="hint" id="portableInfo"></p>
+        </section>
+
+        <details data-panel="exportar">
+          <summary>Como usar e limites honestos</summary>
+          <ol>
+            <li><b>Novo projeto</b> → escolha proporção e qualidade.</li>
+            <li><b>Importe</b> vídeos e fotos (foto tem tempo ajustável) e toque num bloco da linha do tempo.</li>
+            <li>Ajuste corte, velocidade, filtro, giro/inversão, zoom/enquadramento, brilho/contraste/saturação/temperatura e transição. ↩ desfaz, ↪ refaz.</li>
+            <li>Adicione música ou <b>narração gravada</b>, texto e <b>legendas</b> (.srt/.vtt ou na mão).</li>
+            <li><b>Cortes de cena:</b> importe um cortes.json e o clipe selecionado divide sozinho nos tempos de cena.</li>
+            <li><b>Remover silêncios:</b> toque em “Detectar silêncios automaticamente” e o editor analisa o áudio no aparelho; em Meu padrão dá para ligar a detecção ao importar. O silencios.json do Mint/Kaggle continua como alternativa.</li>
+            <li><b>Legenda com destaque:</b> na seção Legendas, ligue o destaque para a palavra falada acender em outra cor.</li>
+            <li><b>Chamada para ação:</b> faixa dourada nos últimos segundos (preset inscrição em Abertura e encerramento).</li>
+            <li><b>Capa:</b> em Exportar, gere a capa PNG do quadro atual com título grande.</li>
+            <li>Toque a prévia, depois <b>Exportar</b> e baixe ou compartilhe.</li>
+          </ol>
+          <ul>
+            <li>Funciona melhor no <b>Chrome/Android e computador</b>. No iPhone/Safari a gravação pode não existir ou sair sem áudio.</li>
+            <li>Formato <b>MP4 ou WebM</b> conforme o navegador.</li>
+            <li>Rascunho salva só ajustes; ao reabrir, reselecione os vídeos.</li>
+            <li>Vídeo muito longo/pesado pode travar o celular. Comece curto.</li>
+            <li><b>Instalar:</b> no Chrome do celular ou do Mint, menu ⋮ → Instalar app. Abre offline da tela inicial/área de trabalho.</li>
+            <li><b>Mint:</b> guarde exportados, cortes.json e .srt em <code>~/Videos/FenixEditor</code>. Atalho: <a href="fenix-editor.desktop" download style="color:var(--gold)">fenix-editor.desktop</a>.</li>
+            <li><b>Compartilhar da galeria:</b> depois de instalar o PWA no Android/Chrome, o Fênix Editor pode aparecer em <b>Compartilhar → Fênix Editor</b> para receber vídeo. Limite honesto: depende do Android/Chrome e da instalação; se não aparecer, abra o editor e use Importar. Vídeo muito grande pode falhar no compartilhamento.</li>
+            <li><b>Projeto portátil:</b> baixe/importe <b>projeto.json</b> para levar ajustes celular ↔ Mint; reconecte os arquivos pelo nome no outro aparelho.</li>
+            <li><b>Kaggle:</b> <a href="kaggle/01-transcrever-whisper.ipynb" download style="color:var(--gold)">notebook de legendas</a> e <a href="kaggle/02-detector-cenas.ipynb" download style="color:var(--gold)">notebook de cenas</a> geram .srt/cortes.json para importar aqui.</li>
+          </ul>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+<nav id="toolBar" aria-label="Ferramentas do editor">
+  <button data-panel-btn="cortar">✂<br>Cortar</button>
+  <button data-panel-btn="audio">🎵<br>Áudio</button>
+  <button data-panel-btn="texto">T<br>Texto</button>
+  <button data-panel-btn="legenda">💬<br>Legenda</button>
+  <button data-panel-btn="filtro">🎨<br>Filtro</button>
+  <button data-panel-btn="exportar">⬇<br>Exportar</button>
+</nav>
+<script src="app.js?v=19"></script>
+<script src="extras.js?v=19"></script>
+</body>
+</html>

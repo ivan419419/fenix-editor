@@ -1,0 +1,21 @@
+{
+  "formato": "fenix-silencios",
+  "versao": 1,
+  "video": "amostra-silencio.mp4",
+  "duracao": 8.5,
+  "parametros": {
+    "limiarDb": -35.0,
+    "duracaoMin": 0.6,
+    "margem": 0.1
+  },
+  "silencios": [
+    {
+      "inicio": 2.12,
+      "fim": 3.917
+    },
+    {
+      "inicio": 6.114,
+      "fim": 7.4
+    }
+  ]
+}
