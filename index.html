@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#1c0f2b">
-<meta name="description" content="Fênix Editor: editor de vídeo pessoal do Ivan, 100% local no celular e no Linux Mint, sem conta e sem marca d'água.">
+<meta name="description" content="Fênix Editor: editor de vídeo do Ivan, 100% local no celular e no Linux Mint, sem conta e sem marca d'água.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -57,7 +57,7 @@ video#player,audio#music{display:none}
 @media(min-width:900px){.edGrid{display:grid;grid-template-columns:440px 1fr;gap:14px;align-items:start}.previewCard{position:sticky;top:12px}}
 label{font-size:14px;color:var(--mut);display:block;margin:10px 0 5px}
 input[type=range]{width:100%;accent-color:var(--org);height:32px}
-input[type=number],input[type=text],select{width:100%;padding:12px;border-radius:13px;border:1px solid var(--line);background:#120b18;color:var(--txt);font-size:16px}
+input[type=number],input[type=text],select,textarea{width:100%;padding:12px;border-radius:13px;border:1px solid var(--line);background:#120b18;color:var(--txt);font-size:16px}
 input[type=color]{width:100%;height:46px;border:1px solid var(--line);border-radius:13px;background:#120b18;padding:4px}
 progress{width:100%;height:22px;accent-color:var(--org)}
 .exportProgress{margin-top:14px;background:#00000055;border:2px solid var(--gold);border-radius:18px;padding:16px;text-align:center}
@@ -123,6 +123,7 @@ ol,ul{line-height:1.55;color:var(--mut)}b{color:var(--txt)}
 }
 .blk{position:relative;overflow:hidden}
 .blk canvas.wave{position:absolute;left:0;right:0;bottom:0;width:100%;height:45%;opacity:.55;pointer-events:none}
+textarea{resize:vertical;line-height:1.45}.simpleCreator{text-align:left}.simpleCreator h2{font-size:30px;line-height:1.15;text-align:center}.simpleCreator textarea{font-size:20px;padding:18px;border-radius:18px}.chipRow{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}.chip{flex:1 1 auto;background:#ffffff12;color:var(--txt);border:1px solid var(--line);padding:12px 10px}.chip.on{background:linear-gradient(90deg,var(--gold),var(--org));color:#2a1400}.simpleLabel{font-weight:900;color:var(--txt);margin-top:16px}.autoScene{border:1px solid var(--line);background:#ffffff0d;border-radius:13px;padding:10px;margin-top:8px}.autoScene b{display:block}.autoScene span{color:var(--mut);font-size:13px}
 canvas.waveBig{width:100%;height:44px;display:block;background:#160a24;border:1px solid #4a2a6a;border-radius:10px}
 </style>
 </head>
@@ -132,10 +133,41 @@ canvas.waveBig{width:100%;height:44px;display:block;background:#160a24;border:1p
   <section id="homeScreen">
     <div style="padding:16px 0 4px">
       <h1><span class="f">🔥 FÊNIX</span> <span class="e">EDITOR</span></h1>
-      <p class="sub">Seu editor de vídeo, <b>100% local no aparelho</b>: nada é enviado para servidor, sem conta e sem marca d'água.</p>
+      <p class="sub">Crie vídeos curtos de um jeito simples, direto no seu aparelho.</p>
     </div>
     <div class="card">
-      <button id="newBtn" class="primary" style="font-size:19px;padding:18px">＋ Novo projeto</button>
+      <div class="simpleCreator">
+      <div style="text-align:center"><span class="badge">Grátis nesta fase</span></div>
+      <h2>Qual vídeo você quer criar hoje?</h2>
+      <textarea id="autoIdea" rows="3" maxlength="180" placeholder="Ex.: por que os desenhos antigos prendiam tanto a nossa atenção?">por que os desenhos antigos prendiam tanto a nossa atenção?</textarea>
+      <div class="simpleLabel">Tipo de vídeo</div>
+      <div class="chipRow" id="autoNicheChips">
+        <button type="button" class="chip" data-auto-niche="curiosidade">Curiosidade</button>
+        <button type="button" class="chip on" data-auto-niche="nostalgia">Nostalgia</button>
+        <button type="button" class="chip" data-auto-niche="portugues">Português</button>
+        <button type="button" class="chip" data-auto-niche="motivacao">Motivação</button>
+      </div>
+      <div class="simpleLabel">Tempo do vídeo</div>
+      <div class="chipRow" id="autoDurationChips">
+        <button type="button" class="chip on" data-auto-duration="30">30s</button>
+        <button type="button" class="chip" data-auto-duration="45">45s</button>
+        <button type="button" class="chip" data-auto-duration="60">60s</button>
+      </div>
+      <button id="autoBuildBtn" class="primary" style="font-size:21px;padding:19px">✨ Criar meu Short</button>
+      <p class="hint" id="autoInfo" aria-live="polite" style="text-align:center">Ele monta as cenas e as legendas para você. Depois é só assistir e baixar.</p>
+      <details style="margin-top:12px">
+        <summary>Ajustar roteiro</summary>
+        <label for="autoTitle">Título na tela</label>
+        <input id="autoTitle" type="text" maxlength="70" value="Você lembra disso?">
+        <label for="autoCta">Frase do final</label>
+        <input id="autoCta" type="text" maxlength="70" value="Segue para mais nostalgia">
+        <button id="autoScriptBtn" class="gold" style="margin-top:12px">Gerar roteiro</button>
+        <label for="autoScript">Roteiro — uma cena por linha</label>
+        <textarea id="autoScript" rows="8" placeholder="Se quiser, gere e troque qualquer frase antes de criar."></textarea>
+        <div id="autoScenes"></div>
+      </details>
+      <button id="newBtn" class="ghost" style="width:100%;margin-top:12px">Ajustar no editor avançado</button>
+      </div>
       <h2 style="margin-top:20px">Modelos prontos</h2>
       <div class="grid3">
         <button class="tpl" data-tpl="tiktok"><b>📱 Vertical TikTok</b><span>9:16 · 720p · texto embaixo</span></button>
@@ -559,7 +591,7 @@ canvas.waveBig{width:100%;height:44px;display:block;background:#160a24;border:1p
   <button data-panel-btn="filtro">🎨<br>Filtro</button>
   <button data-panel-btn="exportar">⬇<br>Exportar</button>
 </nav>
-<script src="app.js?v=20"></script>
-<script src="extras.js?v=20"></script>
+<script src="app.js?v=21"></script>
+<script src="extras.js?v=21"></script>
 </body>
 </html>

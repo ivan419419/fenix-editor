@@ -3,14 +3,14 @@
    e recebe vídeo compartilhado da galeria (Android/Chrome, PWA instalado).
    Só arquivos do próprio editor entram no cache do app; vídeo compartilhado
    fica num cache temporário separado e é apagado depois de importar. */
-const CACHE = 'fenix-editor-v20-cache-resiliente';
+const CACHE = 'fenix-editor-v21-mvp-short';
 const SHARE_CACHE = 'fenix-editor-share-v1';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './app.js?v=20',
-  './extras.js?v=20',
+  './app.js?v=21',
+  './extras.js?v=21',
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',

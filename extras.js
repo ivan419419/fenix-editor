@@ -168,7 +168,7 @@ function previewCtaFrame(){
   const total=totalDur();if(total<=0){drawPlaceholder();drawCTA(0);return}
   let acc=0,clip=proj.clips[proj.clips.length-1];
   for(const c of proj.clips){if(total-0.5<acc+clipDur(c)){clip=c;break}acc+=clipDur(c)}
-  if(clip&&files.has(clip.id)){selectedId=clip.id;drawFrame(clip,total-0.5,Math.max(0,total-0.5-acc));refreshUI()}
+  if(clip&&clipReady(clip)){selectedId=clip.id;drawFrame(clip,total-0.5,Math.max(0,total-0.5-acc));refreshUI()}
   else{drawPlaceholder();const keep=proj.cta.enabled;proj.cta.enabled=true;
     const fakeTotal=total;drawCTA(Math.max(0,fakeTotal-0.5));proj.cta.enabled=keep}
 }
@@ -176,7 +176,7 @@ bindCardsUI();
 function portableProjectData(){
   if(!proj)return null;ensureCaptions();ensurePreset();ensureCards();
   const arquivos=[];const seen=new Map();
-  proj.clips.forEach(c=>{const e=seen.get(c.name)||{nome:c.name,tipo:isFoto(c)?'foto':'video',clipes:0};e.clipes++;seen.set(c.name,e)});
+  proj.clips.filter(c=>!c.autoScene).forEach(c=>{const e=seen.get(c.name)||{nome:c.name,tipo:isFoto(c)?'foto':'video',clipes:0};e.clipes++;seen.set(c.name,e)});
   arquivos.push(...seen.values());
   if(proj.music.name)arquivos.push({nome:proj.music.name,tipo:'musica',clipes:0});
   return{formato:'fenix-editor-projeto',versao:1,exportadoEm:new Date().toISOString(),
@@ -207,7 +207,7 @@ function sanitizeImportedProject(raw){
     outro:{enabled:!!p.outro?.enabled,text:String(p.outro?.text||pf.outro.text).slice(0,90),duration:num(p.outro?.duration,2,.5,8)},
     clips:p.clips.map((c,i)=>{const dur=num(c.duration,10,.1,86400),start=num(c.start,0,0,dur-.05);
       return ensureClipFx({id:'cimp'+Date.now()+'_'+i,name:String(c.name||('video-'+(i+1)+'.mp4')).slice(0,180),
-      kind:(c.kind==='foto'||c.kind==='image')?'foto':'video',duration:dur,start,
+      kind:c.autoScene?'auto':(c.kind==='foto'||c.kind==='image')?'foto':'video',autoScene:c.autoScene&&typeof c.autoScene==='object'?{headline:String(c.autoScene.headline||'').slice(0,90),kicker:String(c.autoScene.kicker||'').slice(0,40),icon:String(c.autoScene.icon||'✨').slice(0,8),palette:Array.isArray(c.autoScene.palette)?c.autoScene.palette.slice(0,3).map(x=>/^#[0-9a-f]{6}$/i.test(x)?x:'#7b2ff7'):['#2b0f3f','#7b2ff7','#ffc233'],zoomDir:+c.autoScene.zoomDir<0?-1:1}:undefined,duration:dur,start,
       end:num(c.end,dur,start+.05,Math.max(dur,start+.05)),speed:[.5,1,1.5,2].includes(+c.speed)?+c.speed:1,volume:num(c.volume,1,0,1),
       rotate:c.rotate,flipH:c.flipH,flipV:c.flipV,zoom:c.zoom,panX:c.panX,panY:c.panY,adjust:c.adjust,
       filter:FILTERS[c.filter]?c.filter:'nenhum',transition:['corte','fade','flash'].includes(c.transition)?c.transition:'corte'})}),
@@ -315,11 +315,11 @@ function gerarCapa(){
   const keep={cta:proj.cta?.enabled,txt:proj.text?.value,caps:proj.captions};
   if(proj.cta)proj.cta.enabled=false;
   if(proj.text)proj.text.value='';proj.captions=[];
-  if(clip&&files.has(clip.id))drawFrame(clip,playheadT,0.6);else drawPlaceholder();
+  if(clip&&clipReady(clip))drawFrame(clip,playheadT,0.6);else drawPlaceholder();
   g.drawImage(stage,0,0,W,H);
   if(proj.cta)proj.cta.enabled=keep.cta;
   if(proj.text)proj.text.value=keep.txt;proj.captions=keep.caps;
-  if(clip&&files.has(clip.id))drawFrame(clip,playheadT,0.6);else drawPlaceholder();
+  if(clip&&clipReady(clip))drawFrame(clip,playheadT,0.6);else drawPlaceholder();
   // faixa escura embaixo para o título ler em qualquer cena
   const grad=g.createLinearGradient(0,H*.52,0,H);
   grad.addColorStop(0,'rgba(10,4,18,0)');grad.addColorStop(.55,'rgba(10,4,18,.72)');grad.addColorStop(1,'rgba(10,4,18,.94)');
@@ -451,5 +451,99 @@ $('shareBtn').onclick=async()=>{
   try{await navigator.share({files:[new File([lastExportBlob],lastExportName,{type:lastExportBlob.type})],title:proj.name})}
   catch(e){if(e.name!=='AbortError')$('status').textContent='Compartilhar não funcionou aqui; use Baixar.'}
 };
-window.__fenix={get proj(){return proj},get total(){return totalDur()},get sequenceTotal(){return sequenceDur()},get playhead(){return playheadT},parseSRT,captionsToSRT,parseVTT,captionsToVTT,parseCaptions,clipFilterCss,ensureClipFx,isFoto,computeWave,startNarration,stopNarration,get redoLen(){return redoStack.length},get undoLen(){return undoStack.length},drawCaptionText,drawCard,drawCTA,gerarCapa,parseCortes,applyCortes,parseSilencios,applySilencios,detectSilencesInClip,detectAndRemoveSilences,syncSilenceUI,seekGlobal,splitAtCursor,setPanel,reconnectState,setZoom,PRESETS:FENIX_PRESETS,createFromPreset,applyPresetCurrent,loadLibrary,addLibraryItem,loadProfile,saveProfile,syncProfileUI,portableProjectData,sanitizeImportedProject,importPortableProjectFile,importVideoFiles,newProject,pickExportFormat,fmtBytes,exportFormatText};
+
+/* ---------- Criar Short automático · MVP gratuito ----------
+   Fase 1 sem backend, sem chave e sem custo: modelos locais em pt-BR.
+   O resultado usa as cenas procedurais salvas no próprio projeto e o
+   editor/exportador que já existiam. Login/assinatura ficam para depois
+   que houver receita; aqui não há trava nem marca d'água. */
+let autoNiche='nostalgia',autoDuration=30;
+const AUTO_NICHES={
+  curiosidade:{label:'Curiosidade',icon:'🔎',kicker:'Você sabia?',palette:['#06283d','#0077b6','#90e0ef'],cta:'Segue para mais curiosidades',title:'Você sabia disso?',
+    lines:t=>[`Você já parou para pensar em ${t}?`,'A resposta começa com um detalhe que quase ninguém percebe.','Primeiro, olhe para o que acontece logo no começo.','Depois, repare no que muda quando a gente presta atenção.','É esse detalhe que faz a história ficar interessante.','E o mais curioso é que ele estava na nossa frente o tempo todo.','Agora me conta: você já tinha percebido isso?','Segue para a próxima curiosidade.']},
+  nostalgia:{label:'Nostalgia',icon:'📺',kicker:'Você lembra?',palette:['#2b0f3f','#7b2ff7','#ffc233'],cta:'Segue para mais nostalgia',title:'Você lembra disso?',
+    lines:t=>[`Você lembra de ${t}?`,'Naquela época, a gente esperava o momento certo e não perdia um minuto.','Era simples, mas prendia a atenção do começo ao fim.','Cada detalhe virava assunto na escola, em casa e com os amigos.','Hoje a gente percebe que não era só o desenho.','Era a sensação de estar junto, sem pressa e sem celular na mão.','Qual é a sua lembrança mais forte dessa época?','Segue para lembrar de mais uma.']},
+  portugues:{label:'Português',icon:'📚',kicker:'Português fácil',palette:['#063b2a','#0f9d76','#ffe66d'],cta:'Se inscreva para continuar aprendendo',title:'Português fácil',
+    lines:t=>[`Hoje a dúvida é: ${t}`,'Calma, dá para entender com um exemplo bem simples.','Primeiro, olhe para a frase inteira, não só para uma palavra.','Depois, pergunte o que você quer dizer de verdade.','Quando o sentido fica claro, a escolha fica fácil.','Repete comigo e guarda esse exemplo.','Agora tenta montar uma frase sua nos comentários.','Se inscreva para continuar aprendendo.']},
+  motivacao:{label:'Motivação',icon:'🔥',kicker:'Um passo de cada vez',palette:['#3d0c02','#d9480f','#ffd43b'],cta:'Segue para continuar firme',title:'Não desiste agora',
+    lines:t=>[`Se o seu foco é ${t}, escuta isso.`,'Você não precisa resolver tudo hoje.','Precisa dar o próximo passo, mesmo que ele seja pequeno.','Quem continua aprende no caminho e fica mais forte.','Não compare o seu começo com o resultado dos outros.','Faça hoje o que o seu eu de amanhã vai agradecer.','Comenta qual vai ser o seu próximo passo.','Segue para continuar firme.']}
+};
+function autoCleanIdea(v){return String(v||'').trim().replace(/\s+/g,' ').replace(/[?.!]+$/,'').slice(0,150)}
+function autoScriptLines(){
+  const idea=autoCleanIdea($('autoIdea').value)||'esse assunto';
+  const niche=AUTO_NICHES[autoNiche]||AUTO_NICHES.curiosidade;
+  const wanted=Math.max(6,Math.min(12,Math.round(autoDuration/5)));
+  let lines=niche.lines(idea);
+  const extras=['Olha esse detalhe mais uma vez.','É aqui que a história ganha força.','Guarda essa parte, porque ela muda tudo.','E ainda tem um último ponto importante.'];
+  while(lines.length<wanted)lines.splice(lines.length-2,0,extras[(lines.length)%extras.length]);
+  return lines.slice(0,wanted);
+}
+function autoRenderScenes(lines){
+  const box=$('autoScenes');if(!box)return;
+  const each=autoDuration/Math.max(1,lines.length);
+  box.innerHTML=lines.map((l,i)=>`<div class="autoScene"><b>Cena ${i+1} · ${fmt(each)}</b><span>${esc(l)}</span></div>`).join('');
+}
+function autoGenerateScript(){
+  const lines=autoScriptLines();
+  $('autoScript').value=lines.join('\n');
+  const niche=AUTO_NICHES[autoNiche]||AUTO_NICHES.curiosidade;
+  if(!$('autoTitle').value.trim()||Object.values(AUTO_NICHES).some(n=>n.title===$('autoTitle').value.trim()))$('autoTitle').value=niche.title;
+  if(!$('autoCta').value.trim()||Object.values(AUTO_NICHES).some(n=>n.cta===$('autoCta').value.trim()))$('autoCta').value=niche.cta;
+  autoRenderScenes(lines);
+  $('autoInfo').textContent=`Roteiro pronto: ${lines.length} cenas em ${autoDuration} segundos. Se quiser, toque em Ajustar roteiro e troque as frases.`;
+  return lines;
+}
+function autoThumb(niche,i){
+  try{const cv=document.createElement('canvas');cv.width=180;cv.height=320;const g=cv.getContext('2d');
+    const gr=g.createLinearGradient(0,0,180,320);gr.addColorStop(0,niche.palette[0]);gr.addColorStop(.6,niche.palette[1]);gr.addColorStop(1,'#09050f');
+    g.fillStyle=gr;g.fillRect(0,0,180,320);g.textAlign='center';g.font='64px system-ui';g.fillText(niche.icon,90,145);
+    g.fillStyle=niche.palette[2];g.font='900 22px system-ui';g.fillText('CENA '+(i+1),90,215);
+    return cv.toDataURL('image/jpeg',.72)}catch(e){return ''}
+}
+function autoBuildShort(){
+  const idea=autoCleanIdea($('autoIdea').value);
+  if(!idea){$('autoInfo').textContent='Escreva primeiro qual vídeo você quer criar.';$('autoIdea').focus();return null}
+  let lines=$('autoScript').value.split(/\n+/).map(x=>x.trim()).filter(Boolean).slice(0,14);
+  if(lines.length<3)lines=autoGenerateScript();
+  const niche=AUTO_NICHES[autoNiche]||AUTO_NICHES.curiosidade;
+  const title=($('autoTitle').value.trim()||niche.title).slice(0,70);
+  const ctaText=($('autoCta').value.trim()||niche.cta).slice(0,70);
+  newProject(title,'9:16','720');
+  const each=autoDuration/lines.length;let at=0;
+  proj.clips=lines.map((line,i)=>{
+    const dur=i===lines.length-1?autoDuration-at:each;
+    const clip={id:'cauto'+Date.now()+'_'+i,name:'Cena '+(i+1)+' · '+niche.label,kind:'auto',
+      autoScene:{headline:niche.kicker,kicker:niche.label,icon:niche.icon,palette:[...niche.palette],zoomDir:i%2?-1:1},
+      duration:dur,start:0,end:dur,speed:1,volume:0,filter:'nenhum',transition:i===0?'corte':(i%3===0?'flash':'fade'),
+      rotate:0,flipH:false,flipV:false,zoom:1,panX:0,panY:0,adjust:{brightness:100,contrast:100,saturation:100,temperature:0}};
+    files.set(clip.id,{thumb:autoThumb(niche,i),width:720,height:1280,kind:'auto'});
+    at+=dur;return clip;
+  });
+  at=0;proj.captions=lines.map((line,i)=>{const dur=clipDur(proj.clips[i]);const cap={id:'capauto'+Date.now()+'_'+i,start:+at.toFixed(2),end:+(at+dur).toFixed(2),text:line.slice(0,140)};at+=dur;return cap});
+  proj.captionStyle={...proj.captionStyle,pos:'bottom',size:48,color:'#ffffff',bg:'#000000',bgOn:true,highlightOn:true,highlightMode:'palavra',highlightColor:'#ffc233'};
+  proj.text={value:title,start:0,end:Math.min(4,autoDuration),pos:'top',x:.5,y:.12,size:58,color:'#ffffff',bg:'#000000',bgOn:true};
+  proj.intro.enabled=false;proj.outro.enabled=false;
+  proj.cta={enabled:true,text:ctaText,duration:3};
+  proj.preset='short-automatico-mvp';proj.autoShort={idea,niche:autoNiche,duration:autoDuration,freeMvp:true};
+  selectedId=proj.clips[0].id;selectedCapId=proj.captions[0]?.id||null;playheadT=0;
+  applyDims();syncTextUI();syncMusicUI();syncCaptionUI();syncCardsUI();saveDraft();show('editor');refreshUI();previewSelected();
+  $('status').textContent=`✨ Seu Short de ${autoDuration} segundos está pronto: ${lines.length} cenas com legenda. Toque em Tocar para assistir ou Exportar para baixar.`;
+  $('autoInfo').textContent='Pronto! Seu Short foi montado na linha do tempo.';
+  return proj;
+}
+document.querySelectorAll('[data-auto-niche]').forEach(b=>b.onclick=()=>{
+  autoNiche=b.dataset.autoNiche;
+  document.querySelectorAll('[data-auto-niche]').forEach(x=>x.classList.toggle('on',x===b));
+  $('autoScript').value='';autoGenerateScript();
+});
+document.querySelectorAll('[data-auto-duration]').forEach(b=>b.onclick=()=>{
+  autoDuration=+b.dataset.autoDuration||30;
+  document.querySelectorAll('[data-auto-duration]').forEach(x=>x.classList.toggle('on',x===b));
+  $('autoScript').value='';autoGenerateScript();
+});
+$('autoScriptBtn').onclick=autoGenerateScript;
+$('autoBuildBtn').onclick=autoBuildShort;
+autoGenerateScript();
+
+window.__fenix={get proj(){return proj},get total(){return totalDur()},get sequenceTotal(){return sequenceDur()},get playhead(){return playheadT},parseSRT,captionsToSRT,parseVTT,captionsToVTT,parseCaptions,clipFilterCss,ensureClipFx,isFoto,computeWave,startNarration,stopNarration,get redoLen(){return redoStack.length},get undoLen(){return undoStack.length},drawCaptionText,drawCard,drawCTA,gerarCapa,parseCortes,applyCortes,parseSilencios,applySilencios,detectSilencesInClip,detectAndRemoveSilences,syncSilenceUI,seekGlobal,splitAtCursor,setPanel,reconnectState,setZoom,PRESETS:FENIX_PRESETS,createFromPreset,applyPresetCurrent,loadLibrary,addLibraryItem,loadProfile,saveProfile,syncProfileUI,portableProjectData,sanitizeImportedProject,importPortableProjectFile,importVideoFiles,newProject,autoGenerateScript,autoBuildShort,autoScriptLines,pickExportFormat,fmtBytes,exportFormatText};
 renderRecent();renderPresetGrids();renderLibrary();syncProfileUI();updateNpDims();setPanel('cortar');handleSharedVideo();
