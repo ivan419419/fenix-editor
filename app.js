@@ -42,7 +42,8 @@ const sequenceDur=()=>introDur()+totalDur()+outroDur();
 const fmt=s=>(Math.round(s*10)/10).toString().replace('.',',')+'s';
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const clipDur=c=>Math.max(0,(c.end-c.start)/(c.speed||1));
-const totalDur=()=>proj?proj.clips.reduce((a,c)=>a+clipDur(c),0):0;
+const mainDur=()=>proj?proj.clips.reduce((a,c)=>a+clipDur(c),0):0;
+const totalDur=()=>proj?Math.max(mainDur(),typeof tracksEnd==='function'?tracksEnd():0):0;
 const selClip=()=>proj?proj.clips.find(c=>c.id===selectedId):null;
 const isFoto=c=>c&&(c.kind==='foto'||c.kind==='image');
 function ensureClipFx(c){if(!c)return c;if(!c.kind)c.kind='video';
@@ -63,6 +64,7 @@ function newProject(name,ratio,quality,tpl){
     text:{value:'',start:0,end:0,pos:tpl==='youtube'?'top':'bottom',x:.5,y:tpl==='youtube'?.14:.86,size:54,color:'#ffffff',bg:'#000000',bgOn:true},
     music:{name:'',volume:pf.musicVolume,fadeIn:1,fadeOut:1.5},captions:[],captionStyle:{size:pf.captionSize,color:pf.captionColor,bg:pf.captionBg,bgOn:pf.captionBgOn,pos:pf.captionPos,highlightOn:!!pf.captionHighlightOn,highlightColor:pf.captionHighlightColor||'#ffc233',highlightMode:pf.captionHighlightMode||'palavra'},cta:{...pf.cta},preset:'',clipDefaults:{filter:pf.filter,transition:'corte',speed:1,volume:1}};
   files=new Map();musicFile=null;selectedId=null;undoStack=[];redoStack=[];playheadT=0;tlZoom=1;$('tlZoomLabel').textContent='1x';
+  if(typeof ensureTracks==='function')ensureTracks();
   applyDims();syncTextUI();syncMusicUI();syncCaptionUI();syncCardsUI();show('editor');refreshUI();drawPlaceholder();
   $('status').textContent='Projeto criado. Toque no botão “＋ Importar vídeo da galeria” na prévia.';
 }
@@ -79,10 +81,10 @@ document.querySelectorAll('[data-panel-btn]').forEach(b=>b.onclick=()=>{setPanel
   const el=document.querySelector(`[data-panel~="${b.dataset.panelBtn}"]`);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})});
 function snapshot(){if(!proj)return;undoStack.push(JSON.stringify(proj));if(undoStack.length>30)undoStack.shift();redoStack=[];syncUndoBtns()}
 function syncUndoBtns(){$('undoBtn').disabled=!undoStack.length;const r=$('redoBtn');if(r)r.disabled=!redoStack.length}
-function restoreSnap(s){proj=JSON.parse(s);ensureCaptions();ensurePreset();ensureCards();
+function restoreSnap(s){proj=JSON.parse(s);ensureCaptions();ensurePreset();ensureCards();if(typeof ensureTracks==='function')ensureTracks();
   if(!proj.clips.find(c=>c.id===selectedId))selectedId=proj.clips[0]?.id||null;
   applyDims();syncTextUI();syncMusicUI();syncCaptionUI();syncCardsUI();saveDraft();refreshUI();previewSelected();syncUndoBtns()}
-function saveDraft(){if(!proj)return;proj.updated=Date.now();
+function saveDraft(){if(!proj)return;if(typeof ensureTracks==='function')ensureTracks();proj.updated=Date.now();
   try{const all=JSON.parse(localStorage.getItem('fenixEditorProjects')||'[]').filter(p=>p.id!==proj.id);
   all.unshift(proj);localStorage.setItem('fenixEditorProjects',JSON.stringify(all.slice(0,12)))}catch(e){}}
 function mutate(fn){snapshot();fn();saveDraft();refreshUI()}
@@ -107,7 +109,7 @@ function renderRecent(){
 function openProject(p){
   proj=JSON.parse(JSON.stringify(p));files=new Map();musicFile=null;undoStack=[];redoStack=[];
   selectedId=proj.clips[0]?.id||null;
-  ensureCaptions();ensurePreset();ensureCards();applyDims();syncTextUI();syncMusicUI();syncCaptionUI();syncCardsUI();show('editor');refreshUI();drawPlaceholder();
+  ensureCaptions();ensurePreset();ensureCards();if(typeof ensureTracks==='function')ensureTracks();applyDims();syncTextUI();syncMusicUI();syncCaptionUI();syncCardsUI();show('editor');refreshUI();drawPlaceholder();
   playheadT=0;const faltam=reconnectState().filter(x=>!x.ok).length;
   $('status').textContent=!proj.clips.length?'Rascunho aberto, ainda sem vídeo. Toque no botão “＋ Importar vídeo da galeria” na prévia.'
     :faltam?'Rascunho aberto. Toque no botão dourado “Reconectar” na prévia, aqui mesmo, e selecione os vídeos pelo nome.'
@@ -272,6 +274,7 @@ function drawFrame(clip,globalT,clipT){
     ctx.drawImage(src,-w/2,-h/2,w,h);ctx.restore();
     if(clip&&clip.transition==='flash'&&clipT<0.35){ctx.save();ctx.globalAlpha=1-clipT/0.35;ctx.fillStyle='#fff7d6';ctx.fillRect(0,0,W,H);ctx.restore()}
   }
+  if(typeof drawTrackLayers==='function')drawTrackLayers(globalT);
   drawOverlayText(globalT);drawCaptionText(globalT);drawCTA(globalT);
 }
 
@@ -294,6 +297,7 @@ function refreshUI(){
   if(!ready)$('textDrag').classList.add('hidden');
   $('missingHint').textContent=missing.length?`⚠ ${missing.length} clipe(s) sem arquivo ligado (${missing.map(c=>c.name).join(', ')}). Toque no botão dourado “Reconectar” na prévia e reselecione os mesmos arquivos.`:'';
   renderTimeline();renderClipTools();renderCaptionList();renderReconnect();updateTextDrag();setPanel(activePanel);
+  if(typeof renderTrackInspector==='function')renderTrackInspector();
 }
 function fmtClock(t){const m=Math.floor(t/60),sec=Math.floor(t%60);return m>0?m+':'+String(sec).padStart(2,'0'):sec+'s'}
 function playheadLeftPct(){const total=Math.max(totalDur(),0.1);return Math.max(0,Math.min(100,100*playheadT/total))}
@@ -326,7 +330,9 @@ async function seekGlobal(t){
     }
     acc+=d;
   }
-  drawPlaceholder();
+  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  if(typeof drawTrackLayers==='function')drawTrackLayers(t);
+  drawOverlayText(t);drawCaptionText(t);drawCTA(t);
 }
 function splitAtCursor(){
   if(!proj||!proj.clips.length){$('status').textContent='Importe um vídeo primeiro.';return false}
@@ -407,6 +413,7 @@ function renderTimeline(){
   html+='</div></div>';
   html+='<div id="playhead"></div></div>';
   box.innerHTML=html;
+  if(typeof renderTrackRows==='function')renderTrackRows(box,total);
   positionPlayhead();requestAnimationFrame(()=>paintWaves(box));
   box.querySelectorAll('.blk.cap').forEach(b=>b.onclick=()=>{selectedCapId=b.dataset.cap;refreshUI();syncCaptionUI();previewCaption()});
   // régua: tocar/arrastar move o cursor
@@ -585,6 +592,11 @@ function reconnectState(){
     const e=byName.get(c.name)||{name:c.name,kind:isFoto(c)?'foto':'vídeo',clips:0,ok:false};
     e.clips++;if(files.has(c.id))e.ok=true;byName.set(c.name,e);
   });
+  if(typeof extraClips==='function')extraClips().forEach(({clip})=>{
+    if(clip.kind==='text')return;
+    const e=byName.get(clip.name)||{name:clip.name,kind:clip.kind==='audio'?'áudio extra':isFoto(clip)?'foto':'vídeo',clips:0,ok:false};
+    e.clips++;if(files.has(clip.id))e.ok=true;byName.set(clip.name,e);
+  });
   const list=[...byName.values()];
   if(proj?.music?.name)list.push({name:proj.music.name,kind:'música',clips:0,ok:!!musicFile});
   return list;
@@ -608,7 +620,18 @@ $('reconnectInput').addEventListener('change',async e=>{
     if(proj.music.name&&file.name===proj.music.name&&!musicFile){
       musicFile={file,url:URL.createObjectURL(file)};musicEl.src=musicFile.url;computeWave(file).then(w=>{if(musicFile)musicFile.wave=w;paintWaves()});ligou++;continue;
     }
+    const extraOrphans=(typeof extraClips==='function'?extraClips().map(x=>x.clip):[]).filter(c=>c.kind!=='text'&&!files.has(c.id)&&c.name===file.name);
     const orphans=proj.clips.filter(c=>!files.has(c.id)&&c.name===file.name);
+    if(!orphans.length&&extraOrphans.length){
+      try{
+        const isAud=extraOrphans[0].kind==='audio';
+        const foto=!isAud&&isImageFile(file);
+        const p=isAud?await probeAudio(file):foto?await probeImage(file):await probe(file);
+        extraOrphans.forEach(c=>{files.set(c.id,{file,...p});if(!isAud)c.kind=foto?'foto':'video'});
+        ligou++;
+      }catch(err){$('status').textContent=err.message}
+      continue;
+    }
     if(!orphans.length)continue;
     try{const foto=isImageFile(file);const p=foto?await probeImage(file):await probe(file);
       if(!foto)computeWave(file).then(w=>{p.wave=w;files.forEach(e=>{if(e.file===file)e.wave=w});paintWaves();refreshUI()});
@@ -1421,6 +1444,7 @@ function ensureAudio(){
     playerGain=audioCtx.createGain();ps.connect(playerGain);playerGain.connect(audioCtx.destination);
     const ms=audioCtx.createMediaElementSource(musicEl);
     musicGain=audioCtx.createGain();ms.connect(musicGain);musicGain.connect(audioCtx.destination);
+    if(typeof prepareTrackAudio==='function')prepareTrackAudio();
     return true;
   }catch(e){return false}
 }
@@ -1509,16 +1533,32 @@ async function playSequence(fromIdx=0){
       if(exporting)setExportStage(`Gravando o clipe ${i+1} de ${proj.clips.length}…`);
       await playClip(proj.clips[i],before,total,seqBefore);before+=clipDur(proj.clips[i]);seqBefore+=clipDur(proj.clips[i]);
     }
+    if(!stopFlag&&totalDur()>mainDur()){
+      const tailStart=mainDur(),tailDur=totalDur()-mainDur();let elapsed=0,last=performance.now();
+      await new Promise(res=>{
+        const tick=now=>{
+          const dt=Math.min(.1,(now-last)/1000);last=now;
+          if(!paused)elapsed+=dt;
+          const gt=tailStart+Math.min(tailDur,elapsed);
+          ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+          if(typeof drawTrackLayers==='function')drawTrackLayers(gt);
+          drawOverlayText(gt);drawCaptionText(gt);drawCTA(gt);
+          setPlayhead(gt);setSeqProgress(introDur()+gt,total);
+          if(stopFlag||elapsed>=tailDur)return res();
+          requestAnimationFrame(tick);
+        };requestAnimationFrame(tick);
+      });
+    }
     if(!stopFlag)await playCard('outro',introDur()+totalDur(),total);
     if(!stopFlag)$('prog').value=100;
     $('status').textContent=stopFlag?(exporting?'Exportação cancelada.':'Parado.'):(exporting?'Exportação terminando…':'Prévia terminada.');
   }catch(err){$('status').textContent='Erro ao tocar: '+err.message}
   musicEl.pause();playing=false;paused=false;refreshUI();
 }
-function stopPlayback(){stopFlag=true;player.pause();musicEl.pause()}
+function stopPlayback(){stopFlag=true;player.pause();musicEl.pause();if(typeof pauseTrackMedia==='function')pauseTrackMedia()}
 $('playBtn').onclick=async()=>{ensureAudio();if(audioCtx)await audioCtx.resume().catch(()=>{});playSequence(0)};
 $('pauseBtn').onclick=()=>{paused=!paused;
-  if(paused){player.pause();musicEl.pause();$('pauseBtn').textContent='▶ Continuar'}
+  if(paused){player.pause();musicEl.pause();if(typeof pauseTrackMedia==='function')pauseTrackMedia();$('pauseBtn').textContent='▶ Continuar'}
   else{player.play().catch(()=>{});if(musicFile)musicEl.play().catch(()=>{});$('pauseBtn').textContent='⏸ Pausar'}};
 $('stopBtn').onclick=stopPlayback;
 

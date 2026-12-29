@@ -174,11 +174,17 @@ function previewCtaFrame(){
 }
 bindCardsUI();
 function portableProjectData(){
-  if(!proj)return null;ensureCaptions();ensurePreset();ensureCards();
+  if(!proj)return null;ensureCaptions();ensurePreset();ensureCards();if(typeof ensureTracks==='function')ensureTracks();
   const arquivos=[];const seen=new Map();
   proj.clips.forEach(c=>{const e=seen.get(c.name)||{nome:c.name,tipo:isFoto(c)?'foto':'video',clipes:0};e.clipes++;seen.set(c.name,e)});
   arquivos.push(...seen.values());
   if(proj.music.name)arquivos.push({nome:proj.music.name,tipo:'musica',clipes:0});
+  if(typeof extraClips==='function')extraClips().forEach(({clip})=>{
+    if(clip.kind==='text')return;
+    const e=seen.get(clip.name)||{nome:clip.name,tipo:clip.kind==='audio'?'audio-extra':isFoto(clip)?'foto':'video',clipes:0};
+    if(!seen.has(clip.name))arquivos.push(e);
+    e.clipes++;seen.set(clip.name,e);
+  });
   return{formato:'fenix-editor-projeto',versao:1,exportadoEm:new Date().toISOString(),
     instrucoes:'Importe no Fênix Editor do celular ou do Mint e reconecte os mesmos vídeos/música pelo nome. Os arquivos pesados não vão dentro deste JSON.',
     arquivos,projeto:JSON.parse(JSON.stringify(proj))};
@@ -225,6 +231,21 @@ function sanitizeImportedProject(raw){
       highlightMode:['palavra','frase'].includes(p.captionStyle?.highlightMode)?p.captionStyle.highlightMode:'palavra'},
     cta:{enabled:!!p.cta?.enabled,text:String(p.cta?.text||'Se inscreva para continuar aprendendo').slice(0,70),
       duration:num(p.cta?.duration,3,1,15)},
+    tracks:Array.isArray(p.tracks)?p.tracks.filter(t=>t&&['overlay','audio','text'].includes(t.type)&&!['v1','a1','t1','cap'].includes(t.id)).map(t=>({
+      id:String(t.id).slice(0,12),type:t.type,name:String(t.name||t.id).slice(0,24),
+      clips:(Array.isArray(t.clips)?t.clips:[]).filter(c=>c&&typeof c==='object').map((c,i)=>({
+        id:String(c.id||('trk'+Date.now()+'_'+i)).slice(0,40),name:String(c.name||c.value||'item').slice(0,180),
+        kind:['foto','image','video','audio','text'].includes(c.kind)?(c.kind==='image'?'foto':c.kind):(t.type==='audio'?'audio':t.type==='text'?'text':'video'),
+        value:String(c.value||'').slice(0,90),
+        duration:num(c.duration,3,.1,86400),start:num(c.start,0,0,86400),end:num(c.end,num(c.duration,3,.1,86400),0,86400),
+        timelineStart:num(c.timelineStart,0,0,86400),timelineDuration:num(c.timelineDuration,num(c.duration,3,.1,86400),.1,86400),
+        layer:num(c.layer,i,0,99),x:num(c.x,.5,0,1),y:num(c.y,.5,0,1),scale:num(c.scale,.45,.05,1.5),
+        opacity:num(c.opacity,1,0,1),volume:num(c.volume,.8,0,1),speed:[.5,1,1.5,2].includes(+c.speed)?+c.speed:1,
+        size:num(c.size,54,20,120),color:/^#[0-9a-f]{6}$/i.test(c.color||'')?c.color:'#ffffff',
+        bg:/^#[0-9a-f]{6}$/i.test(c.bg||'')?c.bg:'#000000',bgOn:c.bgOn!==false,
+        rotate:[0,90,180,270].includes(+c.rotate)?+c.rotate:0,flipH:!!c.flipH,flipV:!!c.flipV,
+        zoom:num(c.zoom,1,1,3),panX:num(c.panX,0,-50,50),panY:num(c.panY,0,-50,50),
+        adjust:c.adjust,filter:FILTERS[c.filter]?c.filter:'nenhum'}))})):undefined,
     preset:String(p.preset||''),clipDefaults:{filter:FILTERS[p.clipDefaults?.filter]?p.clipDefaults.filter:pf.filter,
       transition:['corte','fade','flash'].includes(p.clipDefaults?.transition)?p.clipDefaults.transition:'corte',
       speed:[.5,1,1.5,2].includes(+p.clipDefaults?.speed)?+p.clipDefaults.speed:1,volume:num(p.clipDefaults?.volume,1,0,1)}};
@@ -234,7 +255,7 @@ async function importPortableProjectFile(file,infoEl){
   try{
     const imported=sanitizeImportedProject(JSON.parse(await file.text()));
     proj=imported;files=new Map();musicFile=null;undoStack=[];redoStack=[];selectedId=proj.clips[0]?.id||null;selectedCapId=proj.captions[0]?.id||null;
-    playheadT=0;applyDims();syncTextUI();syncMusicUI();syncCaptionUI();syncCardsUI();saveDraft();show('editor');refreshUI();drawPlaceholder();
+    playheadT=0;if(typeof ensureTracks==='function')ensureTracks();applyDims();syncTextUI();syncMusicUI();syncCaptionUI();syncCardsUI();saveDraft();show('editor');refreshUI();drawPlaceholder();
     const faltam=reconnectState().filter(x=>!x.ok);
     const msg=faltam.length?`🧳 Projeto “${proj.name}” importado. Agora reconecte ${faltam.length} arquivo(s) pelo nome: ${faltam.map(x=>x.name).join(', ')}.`
       :`🧳 Projeto “${proj.name}” importado. Importe um vídeo para começar.`;
@@ -401,6 +422,7 @@ async function doExport(){
     try{await audioCtx.resume();
       exportDest=audioCtx.createMediaStreamDestination();
       playerGain.connect(exportDest);musicGain.connect(exportDest);
+      if(typeof connectTrackAudio==='function')window.__disconnectTrackAudio=connectTrackAudio(exportDest);
       exportDest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));audioOk=true;
     }catch(e){audioOk=false}
   }
@@ -427,7 +449,7 @@ async function doExport(){
   if(rec.state!=='inactive')rec.stop();
   await stopped;
   exporting=false;$('cancelBtn').classList.add('hidden');updateTextDrag();
-  if(exportDest){try{playerGain.disconnect(exportDest);musicGain.disconnect(exportDest)}catch(e){}exportDest=null}
+  if(exportDest){try{playerGain.disconnect(exportDest);musicGain.disconnect(exportDest)}catch(e){}try{window.__disconnectTrackAudio&&window.__disconnectTrackAudio()}catch(e){}window.__disconnectTrackAudio=null;exportDest=null}
   if(stopFlag||cancelExport){finishExportProgress(false);$('status').textContent='Exportação cancelada.';refreshUI();return}
   const ext=format.ext,type='video/'+ext;
   lastExportBlob=new Blob(chunks,{type});
