@@ -11,6 +11,7 @@ Editor de vídeo pessoal, original e 100% local no navegador: sem conta, sem an�
 - Cortar, dividir, duplicar, reordenar, velocidade, giro, enquadramento, filtros e ajustes
 - Música, narração, forma de onda, fade e volume por clipe
 - Texto arrastável, legendas SRT/VTT com destaque, abertura, encerramento e chamada para ação
+- **Múltiplas faixas (v21, branch develop):** sobreposição de vídeo/imagem, áudios extras e textos extras em faixas independentes, posicionados livremente no tempo, com posição, tamanho, opacidade e volume próprios; projetos antigos migram sem perder ajustes
 - Cortes de cena e remoção de silêncios, com detecção automática no navegador
 - Capa PNG, projeto portátil `projeto.json` e PWA instalável/offline
 - Exportação com porcentagem, etapa e tempo estimado; MP4 H.264/AAC quando o navegador confirma, senão WebM com extensão correta
