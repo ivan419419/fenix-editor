@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#1c0f2b">
-<meta name="description" content="Fênix Editor: editor de vídeo do Ivan, 100% local no celular e no Linux Mint, sem conta e sem marca d'água.">
+<meta name="description" content="Fênix Editor: editor de vídeo pessoal do Ivan, 100% local no celular e no Linux Mint, sem conta e sem marca d'água.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -57,7 +57,7 @@ video#player,audio#music{display:none}
 @media(min-width:900px){.edGrid{display:grid;grid-template-columns:440px 1fr;gap:14px;align-items:start}.previewCard{position:sticky;top:12px}}
 label{font-size:14px;color:var(--mut);display:block;margin:10px 0 5px}
 input[type=range]{width:100%;accent-color:var(--org);height:32px}
-input[type=number],input[type=text],select,textarea{width:100%;padding:12px;border-radius:13px;border:1px solid var(--line);background:#120b18;color:var(--txt);font-size:16px}
+input[type=number],input[type=text],select{width:100%;padding:12px;border-radius:13px;border:1px solid var(--line);background:#120b18;color:var(--txt);font-size:16px}
 input[type=color]{width:100%;height:46px;border:1px solid var(--line);border-radius:13px;background:#120b18;padding:4px}
 progress{width:100%;height:22px;accent-color:var(--org)}
 .exportProgress{margin-top:14px;background:#00000055;border:2px solid var(--gold);border-radius:18px;padding:16px;text-align:center}
@@ -123,8 +123,96 @@ ol,ul{line-height:1.55;color:var(--mut)}b{color:var(--txt)}
 }
 .blk{position:relative;overflow:hidden}
 .blk canvas.wave{position:absolute;left:0;right:0;bottom:0;width:100%;height:45%;opacity:.55;pointer-events:none}
-textarea{resize:vertical;line-height:1.45}.simpleCreator{text-align:left}.simpleCreator h2{font-size:30px;line-height:1.15;text-align:center}.simpleCreator textarea{font-size:20px;padding:18px;border-radius:18px}.chipRow{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}.chip{flex:1 1 auto;background:#ffffff12;color:var(--txt);border:1px solid var(--line);padding:12px 10px}.chip.on{background:linear-gradient(90deg,var(--gold),var(--org));color:#2a1400}.simpleLabel{font-weight:900;color:var(--txt);margin-top:16px}.autoScene{border:1px solid var(--line);background:#ffffff0d;border-radius:13px;padding:10px;margin-top:8px}.autoScene b{display:block}.autoScene span{color:var(--mut);font-size:13px}
 canvas.waveBig{width:100%;height:44px;display:block;background:#160a24;border:1px solid #4a2a6a;border-radius:10px}
+
+/* ===== v25 reorganização visual: sala de edição Fênix ===== */
+textarea{width:100%;padding:12px;border-radius:13px;border:1px solid var(--line);background:#120b18;color:var(--txt);font-size:16px;font-family:inherit}
+.chipRow{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}.chip{flex:1;padding:12px 6px;background:#ffffff12;color:var(--mut);border:1px solid var(--line);border-radius:999px;font-size:14px}
+.chip.on{background:linear-gradient(90deg,var(--gold),var(--org));color:#2a1400;border-color:transparent}
+.simpleLabel{font-size:13px;font-weight:900;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin-top:12px}
+.autoScene{border:1px solid var(--line);background:#ffffff0d;border-radius:12px;padding:10px;margin-top:8px}.autoScene span{display:block;color:var(--mut);margin-top:3px;line-height:1.4}
+.homeSec{margin-top:22px}.homeSec>h2{font-size:22px;margin:0 0 4px}.createGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.createCard{text-align:left;padding:18px 14px;border-radius:18px;background:linear-gradient(160deg,#3a1c52,#21142e);color:var(--txt);border:1px solid var(--line);width:100%}
+.createCard b{display:block;font-size:17px;margin-bottom:4px}.createCard span{color:var(--mut);font-size:13px;font-weight:600;line-height:1.35;display:block}
+.createCard.main{background:linear-gradient(120deg,var(--org),var(--red));border:0;color:#fff}.createCard.main span{color:#ffe9d6}
+.proj{display:flex;gap:12px;align-items:center}.projThumb{flex:0 0 52px;width:52px;height:68px;border-radius:12px;background:linear-gradient(160deg,#7b2ff7,#ff7a1a);display:grid;place-items:center;font-size:24px}
+.projBody{flex:1;min-width:0}
+#sheetBar{display:none}
+.blk.vid{min-height:58px;padding:6px 8px 6px 30px}
+.blk .blkThumb{position:absolute;left:0;top:0;bottom:0;width:26px;height:100%;object-fit:cover;border-radius:9px 0 0 9px}
+.blk .handle{width:22px;background:#00000055}
+.blk.sel{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 6px 16px #0009}
+#playhead{width:4px}
+.filterCards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.filterCards button{padding:8px 2px;font-size:12px;border-radius:12px}
+.filterCards .sw{display:block;height:30px;border-radius:8px;margin-bottom:5px;background:linear-gradient(120deg,#7b2ff7,#ff7a1a,#ffc233)}
+.filterCards button[data-f="quente"] .sw{filter:sepia(.6) saturate(1.6)}
+.filterCards button[data-f="frio"] .sw{filter:hue-rotate(50deg) saturate(1.2)}
+.filterCards button[data-f="retro"] .sw{filter:sepia(.85) contrast(1.05)}
+.filterCards button[data-f="pb"] .sw{filter:grayscale(1)}
+.filterCards button[data-f="neon"] .sw{filter:saturate(2.4) contrast(1.3)}
+.filterCards button[data-f="fenix"] .sw{filter:sepia(.4) saturate(2) hue-rotate(-18deg)}
+.transCards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.transCards button{padding:12px 4px;font-size:13px;background:#ffffff12;color:var(--txt);border:1px solid var(--line);border-radius:12px}
+.transCards button.on{background:linear-gradient(90deg,var(--gold),var(--org));color:#2a1400}
+@media(max-width:899px){
+  body.editing #toolBar{display:flex;overflow-x:auto;scrollbar-width:none}
+  body.editing #toolBar::-webkit-scrollbar{display:none}
+  #toolBar button{flex:1 0 64px;font-size:11px;padding:7px 1px}
+  canvas#stage{max-width:min(88vw,270px)!important;max-height:38dvh}
+  canvas#stage.wide{max-width:100%!important}
+  .previewCard{padding:10px}
+  #importBelowPreview,#importGalleryAll,#importCamera,#importVisibleToggle,#visiblePicker,#importFeedback{display:none!important}
+  body.sheetOpen #importBelowPreview,body.sheetOpen #importGalleryAll,body.sheetOpen #importCamera,body.sheetOpen #importVisibleToggle,body.sheetOpen #importFeedback{display:block!important}
+  body.sheetOpen #visiblePicker:not(.hidden){display:block!important}
+  [data-panel]{display:none!important}
+  #sheetBox{display:none}
+  body.sheetOpen #sheetBox{display:grid;gap:10px;position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:49;max-height:62dvh;overflow-y:auto;padding:10px;background:#1c0f2bf5;border-top:2px solid var(--gold);border-radius:22px 22px 0 0;box-shadow:0 -18px 44px #000c;animation:sheetUp .22s ease-out}
+  body.sheetOpen #sheetBox [data-panel].sheetOn{display:block!important}
+  @keyframes sheetUp{from{transform:translateY(36px);opacity:.4}to{transform:none;opacity:1}}
+  #sheetBar{display:none}
+  body.sheetOpen #sheetBar{display:flex;position:fixed;left:0;right:0;bottom:calc(58px + 62dvh + env(safe-area-inset-bottom));z-index:50;justify-content:space-between;align-items:center;padding:0 10px;pointer-events:none}
+  #sheetBar b{background:#1c0f2b;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px}
+  #sheetClose{pointer-events:auto;background:linear-gradient(90deg,var(--gold),var(--org));color:#2a1400;border-radius:999px;padding:9px 16px;font-size:14px}
+  .lane{min-height:62px}.trackName{flex-basis:50px}
+  .ruler{margin-left:58px;height:30px}
+}
+@media(min-width:900px){
+  main{max-width:1240px}
+  body.editing #toolBar{display:flex;position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:50;background:#1c0f2bf2;border:1px solid var(--line);border-radius:18px;padding:6px;gap:2px;box-shadow:0 16px 40px #000a}
+  #toolBar button{background:transparent;color:var(--mut);border:0;border-radius:12px;padding:9px 16px;font-size:13px}
+  #toolBar button.on{background:linear-gradient(90deg,var(--gold),var(--org));color:#2a1400}
+  body.editing main{padding-bottom:110px}
+  [data-panel].panelOff{display:none!important}
+  .createGrid{grid-template-columns:repeat(4,1fr)}
+  .homeGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+}
+
+/* ===== Modo Estúdio Fênix (desktop/Mint) ===== */
+#safeGuides{position:absolute;inset:0;pointer-events:none;z-index:4;border:2px dashed #ffc23388;border-radius:18px}
+#safeGuides span{position:absolute;background:#000a;color:var(--gold);font-size:11px;font-weight:900;padding:3px 8px;border-radius:999px}
+#safeGuides .sgTop{top:6%;left:50%;transform:translateX(-50%)}
+#safeGuides .sgSide{right:4px;top:42%;writing-mode:vertical-rl}
+#safeGuides .sgBottom{bottom:12%;left:50%;transform:translateX(-50%)}
+.libTabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.libTabs button{padding:9px 12px;font-size:13px;background:#ffffff12;color:var(--mut);border:1px solid var(--line);border-radius:999px}
+.libTabs button.on{background:linear-gradient(90deg,var(--gold),var(--org));color:#2a1400}
+.libItem{display:flex;gap:10px;align-items:center;border:1px solid var(--line);background:#ffffff0d;border-radius:14px;padding:8px;margin-top:8px}
+.libItem img,.libThumb{width:44px;height:58px;object-fit:cover;border-radius:10px;background:linear-gradient(160deg,#7b2ff7,#ff7a1a);display:grid;place-items:center;flex:0 0 auto}
+.libMeta{flex:1;min-width:0}.libMeta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.libMeta span{color:var(--mut);font-size:13px}
+.libItem>button{flex:0 0 auto;width:42px;height:42px;border-radius:12px;background:linear-gradient(90deg,var(--gold),var(--org));color:#2a1400;font-size:20px;padding:0}
+@media(min-width:900px){
+  body.studio main{max-width:1500px}
+  body.studio .edGrid{grid-template-columns:300px minmax(380px,1fr) 360px;align-items:start}
+  body.studio #libraryCard{position:sticky;top:12px;max-height:calc(100dvh - 130px);overflow-y:auto}
+  body.studio .previewCard{position:sticky;top:12px}
+  body.studio canvas#stage{max-width:min(100%,460px)!important;max-height:calc(100dvh - 330px)}
+  body.studio #timelineCard{grid-column:1/-1;order:9}
+  body.simple .edGrid{grid-template-columns:440px 1fr}
+  body.simple #libraryCard{display:none!important}
+}
+@media(max-width:899px){#libraryCard{display:none!important}}
 </style>
 </head>
 <body>
@@ -133,48 +221,56 @@ canvas.waveBig{width:100%;height:44px;display:block;background:#160a24;border:1p
   <section id="homeScreen">
     <div style="padding:16px 0 4px">
       <h1><span class="f">🔥 FÊNIX</span> <span class="e">EDITOR</span></h1>
-      <p class="sub">Crie vídeos curtos de um jeito simples, direto no seu aparelho.</p>
+      <p class="sub">Seu editor de vídeo, <b>100% local no aparelho</b>: nada é enviado para servidor, sem conta e sem marca d'água.</p>
     </div>
     <div class="card">
-      <div class="simpleCreator">
-      <div style="text-align:center"><span class="badge">Grátis nesta fase</span></div>
-      <h2>Qual vídeo você quer criar hoje?</h2>
-      <textarea id="autoIdea" rows="3" maxlength="180" placeholder="Ex.: por que os desenhos antigos prendiam tanto a nossa atenção?">por que os desenhos antigos prendiam tanto a nossa atenção?</textarea>
-      <div class="simpleLabel">Tipo de vídeo</div>
-      <div class="chipRow" id="autoNicheChips">
-        <button type="button" class="chip" data-auto-niche="curiosidade">Curiosidade</button>
-        <button type="button" class="chip on" data-auto-niche="nostalgia">Nostalgia</button>
-        <button type="button" class="chip" data-auto-niche="portugues">Português</button>
-        <button type="button" class="chip" data-auto-niche="motivacao">Motivação</button>
+      <div class="homeSec" style="margin-top:2px"><h2>Criar</h2>
+      <div class="createGrid">
+        <button id="newBtn" class="createCard main"><b>＋ Novo projeto</b><span>Começar do zero, do seu jeito</span></button>
+        <button id="homeShortBtn" class="createCard"><b>✨ Criar meu Short</b><span>Cenas e legendas montadas para você · grátis nesta fase</span></button>
+        <button id="homeImportBtn" class="createCard"><b>🖼 Importar vídeo</b><span>Direto da galeria do aparelho</span></button>
+        <button id="homeRecBtn" class="createCard"><b>🎙️ Gravar narração</b><span>Sua voz por cima do vídeo</span></button>
       </div>
-      <div class="simpleLabel">Tempo do vídeo</div>
-      <div class="chipRow" id="autoDurationChips">
-        <button type="button" class="chip on" data-auto-duration="30">30s</button>
-        <button type="button" class="chip" data-auto-duration="45">45s</button>
-        <button type="button" class="chip" data-auto-duration="60">60s</button>
-      </div>
-      <button id="autoBuildBtn" class="primary" style="font-size:21px;padding:19px">✨ Criar meu Short</button>
-      <p class="hint" id="autoInfo" aria-live="polite" style="text-align:center">Ele monta as cenas e as legendas para você. Depois é só assistir e baixar.</p>
-      <details style="margin-top:12px">
-        <summary>Ajustar roteiro</summary>
-        <label for="autoTitle">Título na tela</label>
-        <input id="autoTitle" type="text" maxlength="70" value="Você lembra disso?">
-        <label for="autoCta">Frase do final</label>
-        <input id="autoCta" type="text" maxlength="70" value="Segue para mais nostalgia">
-        <button id="autoScriptBtn" class="gold" style="margin-top:12px">Gerar roteiro</button>
-        <label for="autoScript">Roteiro — uma cena por linha</label>
-        <textarea id="autoScript" rows="8" placeholder="Se quiser, gere e troque qualquer frase antes de criar."></textarea>
-        <div id="autoScenes"></div>
-      </details>
-      <button id="newBtn" class="ghost" style="width:100%;margin-top:12px">Ajustar no editor avançado</button>
-      </div>
-      <h2 style="margin-top:20px">Modelos prontos</h2>
+      <div id="shortCreator" class="hidden" style="margin-top:14px">
+        <div style="text-align:center"><span class="badge">Grátis nesta fase</span></div>
+        <h2 style="text-align:center">Qual vídeo você quer criar hoje?</h2>
+        <textarea id="autoIdea" rows="3" maxlength="180" placeholder="Ex.: por que os desenhos antigos prendiam tanto a nossa atenção?">por que os desenhos antigos prendiam tanto a nossa atenção?</textarea>
+        <div class="simpleLabel">Tipo de vídeo</div>
+        <div class="chipRow" id="autoNicheChips">
+          <button type="button" class="chip" data-auto-niche="curiosidade">Curiosidade</button>
+          <button type="button" class="chip on" data-auto-niche="nostalgia">Nostalgia</button>
+          <button type="button" class="chip" data-auto-niche="portugues">Português</button>
+          <button type="button" class="chip" data-auto-niche="motivacao">Motivação</button>
+        </div>
+        <div class="simpleLabel">Tempo do vídeo</div>
+        <div class="chipRow" id="autoDurationChips">
+          <button type="button" class="chip on" data-auto-duration="30">30s</button>
+          <button type="button" class="chip" data-auto-duration="45">45s</button>
+          <button type="button" class="chip" data-auto-duration="60">60s</button>
+        </div>
+        <button id="autoBuildBtn" class="primary" style="font-size:21px;padding:19px">✨ Criar meu Short</button>
+        <p class="hint" id="autoInfo" aria-live="polite" style="text-align:center">Ele monta as cenas e as legendas para você. Depois é só assistir e baixar.</p>
+        <details style="margin-top:12px">
+          <summary>Ajustar roteiro</summary>
+          <label for="autoTitle">Título na tela</label>
+          <input id="autoTitle" type="text" maxlength="70" value="Você lembra disso?">
+          <label for="autoCta">Frase do final</label>
+          <input id="autoCta" type="text" maxlength="70" value="Segue para mais nostalgia">
+          <button id="autoScriptBtn" class="gold" style="margin-top:12px">Gerar roteiro</button>
+          <label for="autoScript">Roteiro — uma cena por linha</label>
+          <textarea id="autoScript" rows="8" placeholder="Se quiser, gere e troque qualquer frase antes de criar."></textarea>
+          <div id="autoScenes"></div>
+        </details>
+      </div></div>
+      <div class="homeSec"><h2>Modelos</h2>
+      <p class="hint">Aula de português, resumo de filme, curiosidade e nostalgia já vêm nos seus presets abaixo. Formatos rápidos:</p>
       <div class="grid3">
         <button class="tpl" data-tpl="tiktok"><b>📱 Vertical TikTok</b><span>9:16 · 720p · texto embaixo</span></button>
         <button class="tpl" data-tpl="youtube"><b>▶️ YouTube</b><span>16:9 · 1080p · título em cima</span></button>
         <button class="tpl" data-tpl="quadrado"><b>⬛ Quadrado</b><span>1:1 · 720p · feed</span></button>
       </div>
-      <h2 style="margin-top:20px">👤 Meu padrão</h2>
+      <div id="homePresetsSlot"></div></div>
+      <details class="homeSec" id="homeConfig"><summary style="font-size:20px">⚙️ Configurações</summary><h2 style="margin-top:16px">👤 Meu padrão</h2>
       <p class="hint">Suas escolhas ficam salvas <b>neste aparelho</b> e já entram em todo <b>projeto novo</b>. Presets de canal continuam podendo ajustar formato e textos por cima.</p>
       <div class="grid3">
         <div><label for="pfRatio">Formato padrão</label><select id="pfRatio"><option value="9:16">9:16 vertical</option><option value="16:9">16:9 YouTube/TV</option><option value="1:1">1:1 quadrado</option><option value="4:5">4:5 Instagram</option></select></div>
@@ -256,9 +352,9 @@ canvas.waveBig{width:100%;height:44px;display:block;background:#160a24;border:1p
         </ul>
       </details>
 
-      <h2 style="margin-top:20px">Projetos recentes / rascunhos</h2>
+      </details><div class="homeSec"><h2>Projetos recentes</h2>
       <p class="hint">Salvamos só os ajustes (cortes, texto, ordem) neste aparelho. Ao reabrir, o editor pede para <b>reselecionar os arquivos de vídeo</b> — por segurança, o navegador não guarda o vídeo pesado.</p>
-      <div id="recentList"><p class="hint">Nenhum projeto salvo ainda.</p></div>
+      <div id="recentList"><p class="hint">Nenhum projeto salvo ainda.</p></div></div>
     </div>
   </section>
 
@@ -358,7 +454,7 @@ canvas.waveBig{width:100%;height:44px;display:block;background:#160a24;border:1p
             <p class="hint" id="missingHint"></p>
         </section>
 
-        <section class="card" id="presetCard" data-panel="cortar texto">
+        <section class="card" id="presetCard" data-panel="midia texto">
           <h2>⭐ Meus presets</h2>
           <p class="hint">Aplica formato, título, legenda, filtro e transição do canal neste projeto (dá para desfazer ↩). Tudo continua editável depois.</p>
           <div class="grid3" id="presetGridEditor"></div>
@@ -369,7 +465,7 @@ canvas.waveBig{width:100%;height:44px;display:block;background:#160a24;border:1p
           </div>
         </section>
 
-        <section class="card" id="clipCard" data-panel="cortar filtro">
+        <section class="card" id="clipCard" data-panel="ajustar filtros efeitos">
           <h2 id="clipTitle">Clipe selecionado</h2>
           <div id="clipTools"><p class="hint">Nenhum clipe ainda.</p><label class="fileBtn primary importAlways" for="fileInput" data-import-video>＋ Importar vídeo agora</label></div>
         </section>
@@ -412,7 +508,7 @@ canvas.waveBig{width:100%;height:44px;display:block;background:#160a24;border:1p
           <p class="hint">✥ Você também pode <b>arrastar o texto com o dedo</b> direto na prévia; a posição livre vale na exportação.</p>
         </section>
 
-        <section class="card" id="cardsCard" data-panel="texto exportar">
+        <section class="card" id="cardsCard" data-panel="texto mais">
           <h2>🔥 Abertura e encerramento</h2>
           <p class="hint">Cartões opcionais antes e depois dos clipes. Entram na prévia e na exportação e aumentam a duração final. Cada preset sugere seus textos; você liga, desliga e muda o tempo aqui.</p>
           <div class="grid2">
@@ -443,7 +539,7 @@ canvas.waveBig{width:100%;height:44px;display:block;background:#160a24;border:1p
           <p class="hint" id="ctaInfo"></p>
         </section>
 
-        <section class="card" id="captionCard" data-panel="legenda">
+        <section class="card" id="captionCard" data-panel="legendas">
           <h2>Legendas</h2>
           <p class="hint">Importe um arquivo <b>.srt</b> ou <b>.vtt</b> (gerado no laboratório Kaggle com Whisper, por exemplo) ou crie legendas na mão. Elas aparecem na prévia e são queimadas no vídeo exportado, no tempo certo.</p>
           <div class="row">
@@ -477,10 +573,40 @@ canvas.waveBig{width:100%;height:44px;display:block;background:#160a24;border:1p
             <div><label for="capHlMode">O que destaca</label><select id="capHlMode"><option value="palavra" selected>Palavra por palavra</option><option value="frase">Frase inteira</option></select></div>
             <div><label for="capHlColor">Cor do destaque</label><input id="capHlColor" type="color" value="#ffc233"></div>
           </div>
+          <h3 style="margin:16px 0 4px">🤖 Legenda automática (Kaggle + Whisper)</h3>
+          <p class="hint" id="kaggleInfo">Nenhum token cadastrado ainda.</p>
+          <p class="hint">Cadastre <b>uma vez</b>: em kaggle.com → Settings → API → Create New Token, copie e cole aqui. O token fica guardado <b>só neste aparelho</b> (armazenamento local do navegador), nunca no código nem no projeto, e abrir o editor depois não pede conta nem senha.</p>
+          <label for="kaggleUserInput">Seu usuário do Kaggle (opcional)</label>
+          <input id="kaggleUserInput" type="text" autocomplete="off" placeholder="ex.: ivanmoreira">
+          <label for="kaggleTokenInput">Token do Kaggle</label>
+          <input id="kaggleTokenInput" type="password" autocomplete="off" placeholder="Cole o token uma vez">
+          <div class="row" style="margin-top:10px">
+            <button id="kaggleSaveBtn" class="primary">💾 Salvar cadastro</button>
+            <button id="kaggleTestBtn" class="ghost">Testar conexão</button>
+            <button id="kaggleRemoveBtn" class="ghost">Remover token</button>
+          </div>
+          <p class="hint" id="kaggleTestStatus" aria-live="polite" style="min-height:1.4em;font-weight:700"></p>
+          <p class="hint">O trabalho pesado roda no seu Kaggle (Whisper em pt-BR). Limite honesto: a API do Kaggle não deixa o navegador disparar tudo sozinho, então o Fênix prepara o pacote pronto e você dá um toque lá para rodar. O arquivo fica temporariamente nos servidores do Kaggle — não envie material sensível.</p>
+          <div class="row">
+            <label class="fileBtn gold" for="kaggleAudioInput">🎙 Escolher áudio/vídeo</label>
+            <button id="kagglePrepareBtn" class="primary">⬇ Preparar pacote p/ Kaggle</button>
+          </div>
+          <input id="kaggleAudioInput" type="file" accept="audio/*,video/*">
+          <div id="kaggleProgress" class="hidden" style="margin-top:10px">
+            <div style="height:10px;background:#0006;border-radius:6px;overflow:hidden"><div id="kaggleBar" style="height:100%;width:0;background:var(--gold)"></div></div>
+            <p class="hint" id="kaggleStage"></p>
+            <button id="kaggleCancelBtn" class="ghost">Cancelar</button>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <label class="fileBtn gold" for="kaggleResultInput">⬆ Importar resultado do Kaggle (.srt/.vtt)</label>
+          </div>
+          <input id="kaggleResultInput" type="file" accept=".srt,.vtt,text/plain,text/vtt">
+          <p class="hint" id="kaggleStatus"></p>
+          <div id="kaggleCard" class="hidden"></div>
           <div class="row" style="margin-top:12px"><button id="srtExport" class="primary">⬇ Exportar .srt</button><button id="vttExport" class="gold">⬇ Exportar .vtt</button></div>
         </section>
 
-        <section class="card" id="cutsCard" data-panel="cortar">
+        <section class="card" id="cutsCard" data-panel="efeitos ajustar">
           <h2>Cortes de cena (IA)</h2>
           <p class="hint">Importe um arquivo <b>cortes.json</b> com os tempos de mudança de cena (gerado no laboratório Kaggle pelo detector pronto, sem treinar nada) e o clipe selecionado é dividido automaticamente nesses tempos. Formato simples: <code>{"cortes":[2.5, 5.0, 8.2]}</code> — tempos em segundos do vídeo original. Também aceita lista pura <code>[2.5,5.0]</code> e cenas <code>{"cenas":[{"inicio":0,"fim":2.5}]}</code>.</p>
           <div class="row">
@@ -491,7 +617,7 @@ canvas.waveBig{width:100%;height:44px;display:block;background:#160a24;border:1p
           <p class="hint" id="cutsInfo">Selecione um clipe na linha do tempo e importe os cortes dele. Você confirma antes de aplicar; dá para desfazer (↩).</p>
         </section>
 
-        <section class="card" id="silenceCard" data-panel="cortar audio">
+        <section class="card" id="silenceCard" data-panel="audio efeitos">
           <h2>🔇 Remover silêncios</h2>
           <p class="hint">Toque no botão e o editor analisa o volume do clipe <b>aqui no aparelho</b>, sem gerar arquivo. Você vê o resumo e confirma antes de cortar. Se preferir, o <b>silencios.json</b> do Mint/Kaggle continua aceito abaixo.</p>
           <div class="grid3">
@@ -521,7 +647,7 @@ canvas.waveBig{width:100%;height:44px;display:block;background:#160a24;border:1p
           </details>
         </section>
 
-        <section class="card" id="exportCard" data-panel="exportar">
+        <section class="card" id="exportCard" data-panel="mais">
           <h2>Exportar</h2>
           <p class="hint"><span class="badge" id="expDims"></span> A exportação toca a sequência e grava em tempo real, com áudio e música quando o navegador permite. Mantenha esta aba aberta.</p>
           <p class="hint" id="exportFormat"></p>
@@ -553,7 +679,7 @@ canvas.waveBig{width:100%;height:44px;display:block;background:#160a24;border:1p
           <p class="hint" id="portableInfo"></p>
         </section>
 
-        <details data-panel="exportar">
+        <details data-panel="mais">
           <summary>Como usar e limites honestos</summary>
           <ol>
             <li><b>Novo projeto</b> → escolha proporção e qualidade.</li>
@@ -583,15 +709,21 @@ canvas.waveBig{width:100%;height:44px;display:block;background:#160a24;border:1p
     </div>
   </section>
 </main>
+<div id="sheetBar"><b id="sheetTitle">Ferramenta</b><button id="sheetClose" type="button">Fechar ✕</button></div>
 <nav id="toolBar" aria-label="Ferramentas do editor">
-  <button data-panel-btn="cortar">✂<br>Cortar</button>
+  <button data-panel-btn="midia">🖼<br>Mídia</button>
   <button data-panel-btn="audio">🎵<br>Áudio</button>
   <button data-panel-btn="texto">T<br>Texto</button>
-  <button data-panel-btn="legenda">💬<br>Legenda</button>
-  <button data-panel-btn="filtro">🎨<br>Filtro</button>
-  <button data-panel-btn="exportar">⬇<br>Exportar</button>
+  <button data-panel-btn="legendas">💬<br>Legendas</button>
+  <button data-panel-btn="efeitos">✨<br>Efeitos</button>
+  <button data-panel-btn="filtros">🎨<br>Filtros</button>
+  <button data-panel-btn="ajustar">🎚<br>Ajustar</button>
+  <button data-panel-btn="mais">⬇<br>Mais</button>
 </nav>
-<script src="app.js?v=21"></script>
-<script src="extras.js?v=21"></script>
+<script src="app.js?v=25"></script>
+<script src="extras.js?v=25"></script>
+<script src="tracks.js?v=25"></script>
+<script src="kaggle-legenda.js?v=25"></script>
+<script src="visual.js?v=25"></script>
 </body>
 </html>

@@ -168,17 +168,23 @@ function previewCtaFrame(){
   const total=totalDur();if(total<=0){drawPlaceholder();drawCTA(0);return}
   let acc=0,clip=proj.clips[proj.clips.length-1];
   for(const c of proj.clips){if(total-0.5<acc+clipDur(c)){clip=c;break}acc+=clipDur(c)}
-  if(clip&&clipReady(clip)){selectedId=clip.id;drawFrame(clip,total-0.5,Math.max(0,total-0.5-acc));refreshUI()}
+  if(clip&&files.has(clip.id)){selectedId=clip.id;drawFrame(clip,total-0.5,Math.max(0,total-0.5-acc));refreshUI()}
   else{drawPlaceholder();const keep=proj.cta.enabled;proj.cta.enabled=true;
     const fakeTotal=total;drawCTA(Math.max(0,fakeTotal-0.5));proj.cta.enabled=keep}
 }
 bindCardsUI();
 function portableProjectData(){
-  if(!proj)return null;ensureCaptions();ensurePreset();ensureCards();
+  if(!proj)return null;ensureCaptions();ensurePreset();ensureCards();if(typeof ensureTracks==='function')ensureTracks();
   const arquivos=[];const seen=new Map();
-  proj.clips.filter(c=>!c.autoScene).forEach(c=>{const e=seen.get(c.name)||{nome:c.name,tipo:isFoto(c)?'foto':'video',clipes:0};e.clipes++;seen.set(c.name,e)});
+  proj.clips.forEach(c=>{const e=seen.get(c.name)||{nome:c.name,tipo:isFoto(c)?'foto':'video',clipes:0};e.clipes++;seen.set(c.name,e)});
   arquivos.push(...seen.values());
   if(proj.music.name)arquivos.push({nome:proj.music.name,tipo:'musica',clipes:0});
+  if(typeof extraClips==='function')extraClips().forEach(({clip})=>{
+    if(clip.kind==='text')return;
+    const e=seen.get(clip.name)||{nome:clip.name,tipo:clip.kind==='audio'?'audio-extra':isFoto(clip)?'foto':'video',clipes:0};
+    if(!seen.has(clip.name))arquivos.push(e);
+    e.clipes++;seen.set(clip.name,e);
+  });
   return{formato:'fenix-editor-projeto',versao:1,exportadoEm:new Date().toISOString(),
     instrucoes:'Importe no Fênix Editor do celular ou do Mint e reconecte os mesmos vídeos/música pelo nome. Os arquivos pesados não vão dentro deste JSON.',
     arquivos,projeto:JSON.parse(JSON.stringify(proj))};
@@ -207,7 +213,7 @@ function sanitizeImportedProject(raw){
     outro:{enabled:!!p.outro?.enabled,text:String(p.outro?.text||pf.outro.text).slice(0,90),duration:num(p.outro?.duration,2,.5,8)},
     clips:p.clips.map((c,i)=>{const dur=num(c.duration,10,.1,86400),start=num(c.start,0,0,dur-.05);
       return ensureClipFx({id:'cimp'+Date.now()+'_'+i,name:String(c.name||('video-'+(i+1)+'.mp4')).slice(0,180),
-      kind:c.autoScene?'auto':(c.kind==='foto'||c.kind==='image')?'foto':'video',autoScene:c.autoScene&&typeof c.autoScene==='object'?{headline:String(c.autoScene.headline||'').slice(0,90),kicker:String(c.autoScene.kicker||'').slice(0,40),icon:String(c.autoScene.icon||'✨').slice(0,8),palette:Array.isArray(c.autoScene.palette)?c.autoScene.palette.slice(0,3).map(x=>/^#[0-9a-f]{6}$/i.test(x)?x:'#7b2ff7'):['#2b0f3f','#7b2ff7','#ffc233'],zoomDir:+c.autoScene.zoomDir<0?-1:1}:undefined,duration:dur,start,
+      kind:(c.kind==='foto'||c.kind==='image')?'foto':'video',duration:dur,start,
       end:num(c.end,dur,start+.05,Math.max(dur,start+.05)),speed:[.5,1,1.5,2].includes(+c.speed)?+c.speed:1,volume:num(c.volume,1,0,1),
       rotate:c.rotate,flipH:c.flipH,flipV:c.flipV,zoom:c.zoom,panX:c.panX,panY:c.panY,adjust:c.adjust,
       filter:FILTERS[c.filter]?c.filter:'nenhum',transition:['corte','fade','flash'].includes(c.transition)?c.transition:'corte'})}),
@@ -225,6 +231,21 @@ function sanitizeImportedProject(raw){
       highlightMode:['palavra','frase'].includes(p.captionStyle?.highlightMode)?p.captionStyle.highlightMode:'palavra'},
     cta:{enabled:!!p.cta?.enabled,text:String(p.cta?.text||'Se inscreva para continuar aprendendo').slice(0,70),
       duration:num(p.cta?.duration,3,1,15)},
+    tracks:Array.isArray(p.tracks)?p.tracks.filter(t=>t&&['overlay','audio','text'].includes(t.type)&&!['v1','a1','t1','cap'].includes(t.id)).map(t=>({
+      id:String(t.id).slice(0,12),type:t.type,name:String(t.name||t.id).slice(0,24),
+      clips:(Array.isArray(t.clips)?t.clips:[]).filter(c=>c&&typeof c==='object').map((c,i)=>({
+        id:String(c.id||('trk'+Date.now()+'_'+i)).slice(0,40),name:String(c.name||c.value||'item').slice(0,180),
+        kind:['foto','image','video','audio','text'].includes(c.kind)?(c.kind==='image'?'foto':c.kind):(t.type==='audio'?'audio':t.type==='text'?'text':'video'),
+        value:String(c.value||'').slice(0,90),
+        duration:num(c.duration,3,.1,86400),start:num(c.start,0,0,86400),end:num(c.end,num(c.duration,3,.1,86400),0,86400),
+        timelineStart:num(c.timelineStart,0,0,86400),timelineDuration:num(c.timelineDuration,num(c.duration,3,.1,86400),.1,86400),
+        layer:num(c.layer,i,0,99),x:num(c.x,.5,0,1),y:num(c.y,.5,0,1),scale:num(c.scale,.45,.05,1.5),
+        opacity:num(c.opacity,1,0,1),volume:num(c.volume,.8,0,1),speed:[.5,1,1.5,2].includes(+c.speed)?+c.speed:1,
+        size:num(c.size,54,20,120),color:/^#[0-9a-f]{6}$/i.test(c.color||'')?c.color:'#ffffff',
+        bg:/^#[0-9a-f]{6}$/i.test(c.bg||'')?c.bg:'#000000',bgOn:c.bgOn!==false,
+        rotate:[0,90,180,270].includes(+c.rotate)?+c.rotate:0,flipH:!!c.flipH,flipV:!!c.flipV,
+        zoom:num(c.zoom,1,1,3),panX:num(c.panX,0,-50,50),panY:num(c.panY,0,-50,50),
+        adjust:c.adjust,filter:FILTERS[c.filter]?c.filter:'nenhum'}))})):undefined,
     preset:String(p.preset||''),clipDefaults:{filter:FILTERS[p.clipDefaults?.filter]?p.clipDefaults.filter:pf.filter,
       transition:['corte','fade','flash'].includes(p.clipDefaults?.transition)?p.clipDefaults.transition:'corte',
       speed:[.5,1,1.5,2].includes(+p.clipDefaults?.speed)?+p.clipDefaults.speed:1,volume:num(p.clipDefaults?.volume,1,0,1)}};
@@ -234,7 +255,7 @@ async function importPortableProjectFile(file,infoEl){
   try{
     const imported=sanitizeImportedProject(JSON.parse(await file.text()));
     proj=imported;files=new Map();musicFile=null;undoStack=[];redoStack=[];selectedId=proj.clips[0]?.id||null;selectedCapId=proj.captions[0]?.id||null;
-    playheadT=0;applyDims();syncTextUI();syncMusicUI();syncCaptionUI();syncCardsUI();saveDraft();show('editor');refreshUI();drawPlaceholder();
+    playheadT=0;if(typeof ensureTracks==='function')ensureTracks();applyDims();syncTextUI();syncMusicUI();syncCaptionUI();syncCardsUI();saveDraft();show('editor');refreshUI();drawPlaceholder();
     const faltam=reconnectState().filter(x=>!x.ok);
     const msg=faltam.length?`🧳 Projeto “${proj.name}” importado. Agora reconecte ${faltam.length} arquivo(s) pelo nome: ${faltam.map(x=>x.name).join(', ')}.`
       :`🧳 Projeto “${proj.name}” importado. Importe um vídeo para começar.`;
@@ -315,11 +336,11 @@ function gerarCapa(){
   const keep={cta:proj.cta?.enabled,txt:proj.text?.value,caps:proj.captions};
   if(proj.cta)proj.cta.enabled=false;
   if(proj.text)proj.text.value='';proj.captions=[];
-  if(clip&&clipReady(clip))drawFrame(clip,playheadT,0.6);else drawPlaceholder();
+  if(clip&&files.has(clip.id))drawFrame(clip,playheadT,0.6);else drawPlaceholder();
   g.drawImage(stage,0,0,W,H);
   if(proj.cta)proj.cta.enabled=keep.cta;
   if(proj.text)proj.text.value=keep.txt;proj.captions=keep.caps;
-  if(clip&&clipReady(clip))drawFrame(clip,playheadT,0.6);else drawPlaceholder();
+  if(clip&&files.has(clip.id))drawFrame(clip,playheadT,0.6);else drawPlaceholder();
   // faixa escura embaixo para o título ler em qualquer cena
   const grad=g.createLinearGradient(0,H*.52,0,H);
   grad.addColorStop(0,'rgba(10,4,18,0)');grad.addColorStop(.55,'rgba(10,4,18,.72)');grad.addColorStop(1,'rgba(10,4,18,.94)');
@@ -390,10 +411,11 @@ function exportFormatText(){const f=pickExportFormat();
     :'Este navegador não confirmou nenhum formato de gravação de vídeo.'}
 function updateExportFormatHint(){const el=$('exportFormat');if(el)el.textContent=exportFormatText()}
 async function doExport(){
-  if(!proj.clips.length||playing)return;
+  if(!proj.clips.length){$('status').textContent='Importe um vídeo ou foto antes de exportar.';return}
+  if(playing){$('status').textContent='Pare a prévia antes de exportar.';return}
   if(!stage.captureStream||!window.MediaRecorder){
     $('status').textContent='Este navegador não grava vídeo (comum no Safari antigo). Tente no Chrome do Android ou no computador.';return}
-  exporting=true;cancelExport=false;lastExportBlob=null;updateTextDrag();setPanel('exportar');showExportProgress(sequenceDur());
+  exporting=true;cancelExport=false;lastExportBlob=null;updateTextDrag();setPanel('mais');showExportProgress(sequenceDur());
   $('download').style.display='none';$('shareBtn').classList.add('hidden');$('exportInfo').textContent='';
   $('cancelBtn').classList.remove('hidden');
   let stream=stage.captureStream(30),audioOk=false;
@@ -401,6 +423,7 @@ async function doExport(){
     try{await audioCtx.resume();
       exportDest=audioCtx.createMediaStreamDestination();
       playerGain.connect(exportDest);musicGain.connect(exportDest);
+      if(typeof connectTrackAudio==='function')window.__disconnectTrackAudio=connectTrackAudio(exportDest);
       exportDest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));audioOk=true;
     }catch(e){audioOk=false}
   }
@@ -427,7 +450,7 @@ async function doExport(){
   if(rec.state!=='inactive')rec.stop();
   await stopped;
   exporting=false;$('cancelBtn').classList.add('hidden');updateTextDrag();
-  if(exportDest){try{playerGain.disconnect(exportDest);musicGain.disconnect(exportDest)}catch(e){}exportDest=null}
+  if(exportDest){try{playerGain.disconnect(exportDest);musicGain.disconnect(exportDest)}catch(e){}try{window.__disconnectTrackAudio&&window.__disconnectTrackAudio()}catch(e){}window.__disconnectTrackAudio=null;exportDest=null}
   if(stopFlag||cancelExport){finishExportProgress(false);$('status').textContent='Exportação cancelada.';refreshUI();return}
   const ext=format.ext,type='video/'+ext;
   lastExportBlob=new Blob(chunks,{type});
@@ -444,14 +467,13 @@ async function doExport(){
   refreshUI();
 }
 $('exportBtn').onclick=doExport;
-$('exportTopBtn').onclick=()=>{setPanel('exportar');$('exportCard').scrollIntoView({behavior:'smooth'});doExport()};
+$('exportTopBtn').onclick=()=>{setPanel('mais');$('exportCard').scrollIntoView({behavior:'smooth'});doExport()};
 $('cancelBtn').onclick=()=>{cancelExport=true;stopPlayback()};
 $('shareBtn').onclick=async()=>{
   if(!lastExportBlob)return;
   try{await navigator.share({files:[new File([lastExportBlob],lastExportName,{type:lastExportBlob.type})],title:proj.name})}
   catch(e){if(e.name!=='AbortError')$('status').textContent='Compartilhar não funcionou aqui; use Baixar.'}
 };
-
 /* ---------- Criar Short automático · MVP gratuito ----------
    Fase 1 sem backend, sem chave e sem custo: modelos locais em pt-BR.
    O resultado usa as cenas procedurais salvas no próprio projeto e o
@@ -546,4 +568,4 @@ $('autoBuildBtn').onclick=autoBuildShort;
 autoGenerateScript();
 
 window.__fenix={get proj(){return proj},get total(){return totalDur()},get sequenceTotal(){return sequenceDur()},get playhead(){return playheadT},parseSRT,captionsToSRT,parseVTT,captionsToVTT,parseCaptions,clipFilterCss,ensureClipFx,isFoto,computeWave,startNarration,stopNarration,get redoLen(){return redoStack.length},get undoLen(){return undoStack.length},drawCaptionText,drawCard,drawCTA,gerarCapa,parseCortes,applyCortes,parseSilencios,applySilencios,detectSilencesInClip,detectAndRemoveSilences,syncSilenceUI,seekGlobal,splitAtCursor,setPanel,reconnectState,setZoom,PRESETS:FENIX_PRESETS,createFromPreset,applyPresetCurrent,loadLibrary,addLibraryItem,loadProfile,saveProfile,syncProfileUI,portableProjectData,sanitizeImportedProject,importPortableProjectFile,importVideoFiles,newProject,autoGenerateScript,autoBuildShort,autoScriptLines,pickExportFormat,fmtBytes,exportFormatText};
-renderRecent();renderPresetGrids();renderLibrary();syncProfileUI();updateNpDims();setPanel('cortar');handleSharedVideo();
+renderRecent();renderPresetGrids();renderLibrary();syncProfileUI();updateNpDims();setPanel('ajustar');handleSharedVideo();
