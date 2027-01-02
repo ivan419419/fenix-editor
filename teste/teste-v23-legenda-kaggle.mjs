@@ -16,8 +16,9 @@ page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
 await page.goto('http://127.0.0.1:8823/',{waitUntil:'domcontentloaded'});
 await page.waitForFunction(()=>window.__fenix&&window.FenixKaggle,{timeout:15000});
 await page.evaluate(()=>{localStorage.clear();window.__fenix.newProject('Prova legenda','9:16','720')});
-await page.tap('[data-panel-btn="legenda"]');
+await page.tap('[data-panel-btn="legendas"]');
 await page.waitForTimeout(600);
+await page.evaluate(()=>{const d=document.getElementById('kaggleDetails');if(d)d.open=true});
 // cadastro único (token de prova, não é token real)
 await page.fill('#kaggleUserInput','ivan-prova');
 await page.fill('#kaggleTokenInput','token-de-prova-123');
@@ -36,8 +37,9 @@ if(!reopen.includes('cadastrado'))throw new Error('Reabertura pediu cadastro de 
 
 // botão Testar conexão: feedback imediato e todos os desfechos (fetch mockado)
 await page.evaluate(()=>{window.__fenix.newProject('Prova legenda','9:16','720')});
-await page.tap('[data-panel-btn="legenda"]');
+await page.tap('[data-panel-btn="legendas"]');
 await page.waitForTimeout(400);
+await page.evaluate(()=>{const d=document.getElementById('kaggleDetails');if(d)d.open=true});
 await page.evaluate(()=>{
   window.__origFetch=window.fetch;
   window.__fetchMode='ok-lento';

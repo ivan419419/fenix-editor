@@ -24,7 +24,7 @@ await page.evaluate(()=>{const p=window.__fenix.proj;
  p.outro={enabled:true,text:'Ali que está o ouro',duration:1};
  p.cta={enabled:true,text:'Segue para não perder o próximo',duration:2};});
 // toque no Exportar da barra inferior
-await page.tap('[data-panel-btn="exportar"]');
+await page.tap('[data-panel-btn="mais"]');
 await page.waitForTimeout(1200);
 const nav=await page.evaluate(()=>{const r=document.getElementById('exportCard').getBoundingClientRect();
  const b=document.getElementById('exportBtn').getBoundingClientRect();

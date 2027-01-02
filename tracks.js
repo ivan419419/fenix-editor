@@ -194,7 +194,7 @@ function injectTrackUI(){
     #trackInspector .grid3{margin-top:6px}`;
   document.head.appendChild(style);
   const card=document.createElement('section');
-  card.className='card';card.id='tracksCard';card.dataset.panel='cortar audio texto';
+  card.className='card';card.id='tracksCard';card.dataset.panel='efeitos audio texto midia';
   card.innerHTML=`
     <h2>🎞️ Faixas sobrepostas</h2>
     <p class="hint">Adicione imagem ou vídeo por cima do principal, outro áudio (música + narração juntas) e textos extras, cada um na sua faixa e no seu tempo. Arraste o bloco na linha do tempo para mudar o momento; toque nele para ajustar posição, tamanho e volume. Tudo entra na prévia e na exportação.</p>
